@@ -23,6 +23,9 @@ df_latest_tag() {
   [ -z "$best" ] || printf '%s\n' "$best"
 }
 
+# Internal: lets install.sh reuse df_latest_tag before it can source lib/ itself.
+df_cmd__latest_tag() { df_latest_tag; }
+
 # Prints the latest tag iff HEAD can fast-forward to it (not contained in HEAD, HEAD contained in it).
 df_release_available() {
   local tag
