@@ -96,23 +96,33 @@ test_select_all_removes_unchosen() {
   assert_contains "$en" "omz:git" "default added"
 }
 
-# Real fzf in a pty: press Enter (after DF_FZF_EXTRA bindings), results land in $OUT.
-fzf_pty() { # EXTRA_BINDS
-  DF_FZF_EXTRA=$1 ROOT=$ROOT python3 - <<'PY'
-import os, pty, time, select
-script = '. "$ROOT/lib/common.sh"; . "$ROOT/lib/modules.sh"; printf "a\\tA\\nb\\tB\\nc\\tC\\nd\\tD\\ne\\tE\\nf\\tF\\n" | _df_fzf_select 3 > "$OUT"'
+# Real fzf in a pty: run $PTY_SCRIPT (bash), wait for fzf to render its list, send $PTY_KEYS (python literal).
+fzf_pty() {
+  ROOT=$ROOT python3 - <<'PY'
+import os, pty, time, select, fcntl, termios, struct
 pid, fd = pty.fork()
 if pid == 0:
-    os.execvp('bash', ['bash', '-c', script])
-time.sleep(1.5); os.write(fd, b'\r')
-end = time.time() + 5
-while time.time() < end:
-    r, _, _ = select.select([fd], [], [], 0.2)
-    if r:
-        try:
-            if not os.read(fd, 4096): break
-        except OSError: break
-os.waitpid(pid, 0)
+    fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 24, 80, 0, 0))
+    os.execvp('bash', ['bash', '-c', os.environ['PTY_SCRIPT']])
+seen = b''
+def pump(until, timeout):
+    global seen
+    end = time.time() + timeout
+    while time.time() < end and until not in seen:
+        r, _, _ = select.select([fd], [], [], 0.2)
+        if r:
+            try:
+                d = os.read(fd, 4096)
+            except OSError:
+                return
+            if not d: return
+            seen += d
+pump(b'6/6', 15)      # match counter = list rendered
+time.sleep(0.5)       # let the load bindings run
+os.write(fd, eval(os.environ['PTY_KEYS']))
+end = time.time() + 10
+while time.time() < end and os.waitpid(pid, os.WNOHANG) == (0, 0):
+    pump(b'\0never', 0.2)
 PY
 }
 
@@ -121,11 +131,52 @@ test_select_fzf_real() {
     echo "SKIP: test_select_fzf_real (fzf or python3 missing)"; return 0
   fi
   if ! _df_fzf_ok; then echo "SKIP: test_select_fzf_real (fzf < 0.45)"; return 0; fi
-  export OUT="$TMP/fzf.out"
-  : > "$OUT"; fzf_pty ""
+  export OUT="$TMP/fzf.out" PTY_KEYS="b'\\r'"
+  local lib='. "$ROOT/lib/common.sh"; . "$ROOT/lib/modules.sh"; printf "a\ta\nb\tb\nc\tc\nd\td\ne\te\nf\tf\n" | _df_fzf_select 3 > "$OUT"'
+  export PTY_SCRIPT="$lib"
+  : > "$OUT"; fzf_pty
   assert_eq "a b c" "$(cut -f1 "$OUT" | tr '\n' ' ' | sed 's/ $//')" "preselected defaults come back"
-  : > "$OUT"; fzf_pty "+deselect-all"
-  assert_eq "" "$(cat "$OUT")" "nothing selected + Enter returns nothing"
+  : > "$OUT"; DF_FZF_EXTRA="+deselect-all" fzf_pty
+  assert_eq "__NONE__" "$(cat "$OUT")" "nothing selected + Enter returns the none sentinel"
+}
+
+# df_modules_select through a real fzf, on a manifest whose defaults are non-adjacent.
+sel_pty() { # MODE KEYS [EXTRA_BINDS]  (state in $DF_CONFIG of the child: $TMP/selcfg)
+  export PTY_KEYS=$2 DF_FZF_EXTRA=${3:-} DOTFILES_DIR="$TMP/selrepo" XDG_CONFIG_HOME="$TMP/selcfg"
+  export PTY_SCRIPT='. "$ROOT/lib/common.sh"; . "$ROOT/lib/installers.sh"; . "$ROOT/lib/modules.sh"; df_modules_select '"$1"'; echo $? > "$TMP/sel.rc"'
+  export TMP
+  fzf_pty
+  unset DF_FZF_EXTRA
+}
+
+sel_setup() {
+  rm -rf "$TMP/selrepo" "$TMP/selcfg"; mkdir -p "$TMP/selrepo" "$TMP/selcfg/dotfiles"
+  for i in 1 2 3 4 5 6; do
+    d=off; [ $((i % 2)) -eq 0 ] && d=on
+    echo "m$i|source|f$i.zsh|$d|all|Module $i"
+  done > "$TMP/selrepo/modules.conf"
+}
+
+test_select_through_fzf() {
+  command -v fzf >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1 && _df_fzf_ok || { echo "SKIP: test_select_through_fzf"; return 0; }
+  local c="$TMP/selcfg/dotfiles"
+  sel_setup; sel_pty --all "b'\\r'"
+  assert_eq "m2 m4 m6" "$(tr '\n' ' ' < "$c/modules.enabled" | sed 's/ $//')" "non-adjacent defaults preselected after reordering"
+  assert_eq 6 "$(wc -l < "$c/modules.known" | tr -d ' ')" "all shown ids known"
+
+  sel_setup; printf 'm1\nm2\n' > "$c/modules.enabled"; printf 'm1\n' > "$c/modules.known"
+  sel_pty --all "b'\\x1b'"
+  assert_eq "m1 m2" "$(tr '\n' ' ' < "$c/modules.enabled" | sed 's/ $//')" "Esc leaves enabled untouched"
+  assert_eq "m1" "$(cat "$c/modules.known")" "Esc leaves known untouched"
+  assert_eq 1 "$(cat "$TMP/sel.rc")" "Esc returns non-zero"
+
+  sel_setup; printf 'm1\nm2\n' > "$c/modules.enabled"
+  sel_pty --all "b'\\r'" "+deselect-all"
+  assert_eq "" "$(cat "$c/modules.enabled")" "explicit none disables the shown ids"
+  assert_eq 6 "$(wc -l < "$c/modules.known" | tr -d ' ')" "explicit none still marks them known"
+  assert_eq 0 "$(cat "$TMP/sel.rc")" "explicit none returns 0"
+  unset DOTFILES_DIR XDG_CONFIG_HOME
+  export DOTFILES_DIR="$ROOT" XDG_CONFIG_HOME="$TMP/cfg"
 }
 
 test_select_fzf_old_version_falls_back() {

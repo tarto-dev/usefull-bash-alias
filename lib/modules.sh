@@ -61,20 +61,20 @@ _df_fzf_ok() {
 }
 
 # _df_fzf_select N_ON: stdin = "id<TAB>description" lines, the first N_ON preselected.
-# Enter with nothing selected aborts, so an explicit "none" enables nothing.
+# Enter with nothing selected prints __NONE__ (exit 0); Esc/Ctrl-C exit non-zero = cancel.
 # DF_FZF_EXTRA is appended to the load binding (tests only).
 _df_fzf_select() {
   local binds=first i=0
   while [ "$i" -lt "$1" ]; do binds="$binds+toggle+down"; i=$((i + 1)); done
   fzf --multi --layout=reverse --delimiter='\t' --with-nth=1,2 \
     --bind "load:$binds+first${DF_FZF_EXTRA:-}" \
-    --bind 'enter:transform:[ "$FZF_SELECT_COUNT" -eq 0 ] && echo abort || echo accept' \
+    --bind 'enter:transform:[ "$FZF_SELECT_COUNT" -eq 0 ] && echo "become(echo __NONE__)" || echo accept' \
     --header 'Tab : cocher/décocher, Entrée : valider'
 }
 
 # df_modules_select --all|--new: ask which modules to enable, update enabled/known.
 df_modules_select() {
-  local mode=${1:---new} ids id chosen='' def desc ordered n_on=0 out
+  local mode=${1:---new} ids id chosen='' def desc ordered n_on=0 out rc
   case "$mode" in --all) ids=$(df_modules_available) ;; --new) ids=$(df_modules_new) ;; *) df_err "Option inconnue : $mode (--all ou --new)"; return 2 ;; esac
   [ -n "$ids" ] || return 0
   # defaults first, so they can be preselected as a block
@@ -87,7 +87,9 @@ df_modules_select() {
 "; done
   elif [ -z "${DOTFILES_ASSUME:-}" ] && _df_fzf_ok && df_is_tty; then
     out=$(for id in $ordered; do printf '%s\t%s\n' "$id" "$(df_module_field "$id" description)"; done \
-      | _df_fzf_select "$n_on") || out=''
+      | _df_fzf_select "$n_on"); rc=$?
+    if [ "$rc" -ne 0 ]; then df_warn "Sélection annulée"; return 1; fi
+    [ "$out" = __NONE__ ] && out=''
     chosen=$(printf '%s\n' "$out" | cut -f1)
   else
     for id in $ordered; do
