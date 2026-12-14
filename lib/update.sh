@@ -253,7 +253,7 @@ df_cmd_update() {
   _df_apply_update "$tag"; rc=$?
   if [ "$rc" -eq 2 ]; then
     # Rolling back here could undo an update another terminal just made (index.lock race).
-    df_err "git merge vers $tag a échoué (voir le message ci-dessus) : rien n'a été modifié. Relancez « dotfiles update »."
+    df_err "git merge vers $tag a échoué (voir le message ci-dessus) : vérifiez « git status » dans $DF_DIR, puis relancez « dotfiles update »."
     exit 1
   elif [ "$rc" -ne 0 ]; then
     df_err "Échec de la mise à jour vers $tag : retour automatique à l'état précédent."
