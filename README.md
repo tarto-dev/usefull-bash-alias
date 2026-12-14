@@ -1,30 +1,6 @@
 # usefull-bash-alias
 
-Personal Unix shell configuration — zsh aliases, functions, and tooling.
-
-## Structure
-
-```
-.
-├── install.sh              # One-shot installer (macOS + Linux)
-├── zsh/
-│   └── .zshrc              # Main zsh config (symlinked to ~/.zshrc)
-├── aliases/
-│   ├── system.zsh          # Navigation, shell, modern CLI (bat, eza...)
-│   ├── git.zsh             # Git shortcuts and log formats
-│   ├── macos.zsh           # macOS-only aliases (guarded)
-│   └── linux.zsh           # Linux-only aliases (guarded)
-├── functions/
-│   ├── git.zsh             # git-nb, git-eb, git-cleaner, mdiff, compare, up
-│   ├── lc-release.zsh      # Conventional commits changelog generator
-│   ├── files.zsh           # extract, copyfile, zero-byte
-│   ├── network.zsh         # ssl, ssl-test, isdown
-│   └── utils.zsh           # genpwd, grh, giveme, say
-├── ext/
-│   └── smart-commit.zsh    # AI-powered git commits via Claude Code
-└── ssh/
-    └── aliases.zsh         # SSH aliases — gitignored, local only
-```
+Configuration zsh personnelle : alias, fonctions et outils, pilotés par la commande `dotfiles`. Fonctionne sur macOS, Linux (apt, dnf, pacman) et WSL.
 
 ## Installation
 
@@ -32,35 +8,118 @@ Personal Unix shell configuration — zsh aliases, functions, and tooling.
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/tarto-dev/usefull-bash-alias/master/install.sh)"
 ```
 
-The installer handles:
-- Homebrew (macOS)
-- Oh My Zsh + Powerlevel10k
-- zsh plugins (autosuggestions, syntax-highlighting, history-enquirer)
-- CLI tools: bat, eza, fzf, zoxide, thefuck, fortune, ponysay, lolcat
-- Kaamelott fortunes
-- Symlinks
+L'installeur :
 
-## SSH aliases
+1. installe le minimum (Homebrew sur macOS, git, zsh, curl, Oh My Zsh) ;
+2. clone le dépôt dans `~/.dotfiles` (`DOTFILES_DIR` pour changer) à la dernière release ;
+3. déplace vos fichiers existants (`~/.zshrc`, `~/.gitconfig`, `~/.bashrc`...) dans `~/.dotfiles_backup_<date>` ;
+4. lance `dotfiles install` : liens `~/.zshrc` et `~/.gitconfig`, fichiers locaux, fichier de tokens, choix des modules, installation des outils, zsh en shell de connexion (après confirmation).
 
-`ssh/aliases.zsh` is gitignored. Create it locally:
+Ouvrez ensuite un nouveau terminal. Relancer `install.sh` réinstalle sans rien écraser : un vrai fichier à la place d'un lien est sauvegardé en `*.bak-<date>`.
+
+## Commandes
+
+| Commande | Rôle |
+|---|---|
+| `dotfiles install` | Première installation ou réinstallation |
+| `dotfiles update [--yes]` | Vérifie maintenant et propose la mise à jour (`--yes` : sans confirmation) |
+| `dotfiles rollback [SAUVEGARDE]` | Revient à la dernière sauvegarde, ou à celle donnée |
+| `dotfiles modules` | Rouvre la liste des modules |
+| `dotfiles var [list]` | Liste les clés du fichier de tokens, valeurs masquées |
+| `dotfiles var add KEY` | Ajoute un token (saisie masquée) |
+| `dotfiles var update KEY` | Modifie un token existant |
+| `dotfiles var delete KEY` | Supprime un token après confirmation |
+| `dotfiles var show KEY` | Affiche la valeur en clair après confirmation |
+| `dotfiles var sync` | Crée ou complète le fichier de tokens, corrige les droits, signale les fuites |
+| `dotfiles release X.Y.Z` | Mainteneur : publie une release (voir plus bas) |
+| `dotfiles check` | Vérifie que les outils des modules activés sont installés |
+| `dotfiles help` | Aide, avec la liste des raccourcis shell |
+
+Les anciennes commandes restent disponibles comme alias : `dotfiles-update`, `dotfiles-check`, `dotfiles-install-requirements` (= `dotfiles modules`) et `dotfiles-help`.
+
+## Modules
+
+Chaque plugin, alias, fonction ou outil est un module que vous activez à la carte. Le catalogue est dans `modules.conf` (identifiant, type, cible, activé par défaut, système, description). Les modules limités à un système (`macos`, `linux`, `wsl`) ne sont proposés que là.
+
+`dotfiles modules` affiche la liste. Avec fzf 0.45 ou plus récent, c'est une liste à cocher (Tab pour cocher ou décocher, Entrée pour valider, Échap pour annuler). Sinon, une question o/n par module. Les modules par défaut sont préselectionnés.
+
+Votre choix est stocké dans `~/.config/dotfiles/` (`modules.enabled`, `modules.known`). Quand une release ajoute des modules, ils vous sont proposés une fois, sans toucher à vos choix précédents.
+
+## Tokens
+
+Les secrets vivent dans `~/.dotfiles-tokens` (mode 600, hors dépôt), chargé par `~/.zshrc`. Le modèle est `tokens.example` : `dotfiles var sync` le copie, ajoute les clés manquantes sans toucher aux valeurs existantes et signale celles qui sont vides.
 
 ```bash
-cp ~/.dotfiles/ssh/aliases.zsh.example ~/.dotfiles/ssh/aliases.zsh
-# then fill in your own aliases
+dotfiles var add MANTIS_TOKEN   # saisie masquée, rien dans l'historique
+dotfiles var                    # MANTIS_TOKEN  (36 caractères)
 ```
 
-## Key functions
+Un token d'au moins 24 caractères s'affiche partiellement (5 premiers et 5 derniers), un token plus court affiche seulement sa longueur. `sync` cherche aussi chaque valeur dans le dépôt et son historique : une valeur trouvée est compromise et doit être révoquée.
 
-| Function | Usage |
+## Configuration personnelle
+
+`~/.zshrc.local` est chargé en dernier par `~/.zshrc`. Il est créé à l'installation, jamais versionné ni écrasé. Mettez-y vos variables et alias propres à la machine, mais pas vos secrets (voir Tokens). `~/.gitconfig.local` joue le même rôle pour git.
+
+Alias SSH : `ssh/aliases.zsh` est ignoré par git et créé vide à l'installation. Remplissez-le avec vos alias.
+
+## Mises à jour et retour arrière
+
+Les mises à jour suivent les releases (tags `vX.Y.Z`), pas les commits de `master`. Une fois par jour, un fetch silencieux en arrière-plan repère les nouvelles releases. Au premier prompt suivant, le changelog s'affiche et la question est posée : `o` met à jour, `N` refuse, `p` (« plus tard ») ne repose pas la question pendant 24 h.
+
+La mise à jour est refusée, avec la raison, si `~/.dotfiles` contient des modifications non commitées, une HEAD détachée ou des commits non poussés. `dotfiles update` fait la même chose à la demande.
+
+Avant chaque mise à jour, une sauvegarde est écrite dans `~/.local/state/dotfiles/backups/` (les 5 dernières sont gardées) : le commit courant, `~/.config/dotfiles`, `~/.dotfiles-tokens`, `~/.zshrc` et `~/.gitconfig`. Si la mise à jour échoue, le retour arrière est automatique.
+
+Pour revenir en arrière à la main :
+
+```bash
+dotfiles rollback                    # dernière sauvegarde
+dotfiles rollback 20261214-093000    # une sauvegarde précise
+```
+
+Le retour est refusé si des commits locaux seraient perdus ou si l'arbre n'est pas propre. Les fichiers modifiés depuis la sauvegarde sont conservés à côté, en `*.before-rollback`.
+
+## Publier une release (mainteneur)
+
+Depuis `~/.dotfiles`, sur une branche poussée et identique à son amont :
+
+```bash
+dotfiles release 1.2.0
+```
+
+La commande vérifie le format `X.Y.Z` et que la version dépasse la précédente, crée le tag annoté `v1.2.0` (message = commits depuis la release précédente, c'est le changelog affiché aux utilisateurs), le pousse, puis crée la release GitHub si `gh` est installé.
+
+## WSL
+
+WSL est détecté automatiquement. Les modules `linux` s'appliquent (`aliases-linux`) et les paquets passent par le gestionnaire de la distribution.
+
+## Structure
+
+```
+.
+├── install.sh              # Installeur (macOS + Linux + WSL)
+├── bin/dotfiles            # La commande dotfiles
+├── lib/                    # Code de la commande (modules, tokens, update...)
+├── modules.conf            # Catalogue des modules
+├── tokens.example          # Modèle du fichier de tokens
+├── zsh/.zshrc              # Config zsh (liée vers ~/.zshrc)
+├── aliases/                # system, git, macos, linux
+├── functions/              # git, lc-release, files, network, utils
+├── ext/                    # dotfiles.zsh, smart-commit, mantis-release
+└── ssh/aliases.zsh         # Alias SSH locaux (ignoré par git)
+```
+
+## Fonctions utiles
+
+| Fonction | Usage |
 |---|---|
-| `dotfiles-check` | Vérifie les outils requis |
-| `dotfiles-install-requirements` | Installe les outils manquants |
-| `dotfiles-update` | `git pull` + rechargement shell |
-| `lc-release <branch>` | Changelog depuis master vers une branche |
+| `lc-release <branche>` | Changelog depuis master vers une branche |
 | `smart-commit` | Commits atomiques via Claude Code |
-| `extract <file>` | Extraction auto selon extension |
-| `copyfile <file>` | Copie dans le clipboard (macOS/Linux) |
-| `ssl <domain>` | Détails certificat SSL |
+| `extract <file>` | Extraction automatique selon l'extension |
+| `copyfile <file>` | Copie dans le presse-papiers |
+| `ssl <domaine>` | Détails du certificat SSL |
 | `genpwd <n>` | Génère un mot de passe aléatoire |
-| `git-nb <branch>` | Crée et push une nouvelle branche |
-| `git-cleaner` | Supprime les branches déjà mergées |
+| `git-nb <branche>` | Crée et pousse une nouvelle branche |
+| `git-cleaner` | Supprime les branches locales déjà fusionnées |
+
+`dotfiles help` liste tous les raccourcis.
