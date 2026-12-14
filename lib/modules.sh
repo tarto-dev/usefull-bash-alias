@@ -184,16 +184,15 @@ df_modules_install() {
   return $fails
 }
 
-# df_modules_select_install --all|--new: select, then install what got enabled. Returns select's
-# status on cancel, else the install failure count.
+# df_modules_select_install --all|--new: select, then install every enabled module still missing,
+# not only the newly enabled ones: a tool skipped on an earlier run (no package then) gets another
+# try. Returns select's status on cancel, else the install failure count.
 df_modules_select_install() {
-  local before after id new=''
-  before=$(df_modules_enabled)
+  local todo
   df_modules_select "$1" || return $?
-  after=$(df_modules_enabled)
-  for id in $after; do printf '%s\n' "$before" | grep -qxF -- "$id" || new="$new $id"; done
+  todo=$(df_modules_missing)
   # shellcheck disable=SC2086
-  [ -z "$new" ] || df_modules_install $new
+  [ -z "$todo" ] || df_modules_install $todo
 }
 
 df_cmd_modules() { df_modules_select_install --all; }
@@ -204,21 +203,45 @@ _df_module_installed() { # ID
     script:bat) command -v bat >/dev/null 2>&1 || command -v batcat >/dev/null 2>&1 ;;
     script:welcome) command -v fortune >/dev/null 2>&1 && command -v ponysay >/dev/null 2>&1 && command -v lolcat >/dev/null 2>&1 ;;
     script:p10k) [ -d "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k" ] ;;
+    omz-ext:*) [ -d "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/$name" ] ;;
     *) command -v "$name" >/dev/null 2>&1 ;;
   esac
 }
 
-df_cmd_check() {
-  local id type hint missing=0
+# df_modules_missing: enabled modules that install something (tool, script, omz-ext) and are not
+# installed yet, one per line.
+df_modules_missing() {
+  local id
   for id in $(df_modules_enabled); do
-    type=$(df_module_field "$id" type)
-    case "$type" in tool|script) ;; *) continue ;; esac
-    if _df_module_installed "$id"; then df_ok "$id installé"
+    case "$(df_module_field "$id" type)" in tool|script|omz-ext) _df_module_installed "$id" || echo "$id" ;; esac
+  done
+}
+
+df_cmd_check() {
+  local id hint missing n
+  missing=$(df_modules_missing)
+  for id in $(df_modules_enabled); do
+    case "$(df_module_field "$id" type)" in tool|script|omz-ext) ;; *) continue ;; esac
+    if ! printf '%s\n' "$missing" | grep -qxF -- "$id"; then df_ok "$id installé"
     else
       hint=$(_df_target_key "$(df_module_field "$id" target)" hint)
-      df_warn "$id manquant : lancez « dotfiles modules »${hint:+ ou voir $hint}"
-      missing=$((missing + 1))
+      df_warn "$id manquant${hint:+ (installation manuelle : $hint)}"
     fi
   done
-  [ "$missing" -eq 0 ]
+  [ -z "$missing" ] && return 0
+  n=$(printf '%s\n' "$missing" | wc -l | tr -d ' ')
+  df_confirm "$n module(s) manquant(s) : les installer un par un ?" y || return 1
+  for id in $missing; do df_confirm "Installer $id ?" y && df_modules_install "$id"; done
+  [ -z "$(df_modules_missing)" ]
+}
+
+df_cmd_doctor() { df_cmd_check "$@"; }
+
+# df_cmd_fix: install every enabled module still missing, without asking.
+df_cmd_fix() {
+  local todo
+  todo=$(df_modules_missing)
+  [ -n "$todo" ] || { df_ok "Rien à réparer : tous les modules activés sont installés."; return 0; }
+  # shellcheck disable=SC2086
+  df_modules_install $todo
 }
