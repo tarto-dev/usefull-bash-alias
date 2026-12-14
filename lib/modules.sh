@@ -1,0 +1,185 @@
+# Modules catalogue: manifest, selection, installation. Sourced after common.sh/installers.sh; bash 3.2 compatible.
+
+# Single source of truth for the modules a pre-manifest install had enabled (see df_cmd__legacy_ids).
+DF_LEGACY_MODULES="omz:git omz:urltools omz:bgnotify omz-ext:zsh-autosuggestions omz-ext:zsh-syntax-highlighting
+source:aliases-system source:aliases-git source:aliases-macos source:aliases-linux
+source:functions-git source:functions-files source:functions-network source:functions-utils
+tool:fzf tool:zoxide tool:thefuck script:eza script:bat script:welcome script:p10k
+omz-ext:zsh-history-enquirer source:lc-release source:smart-commit source:mantis-release"
+
+# Manifest lines (comments and blanks stripped).
+_df_manifest() { grep -v '^[[:space:]]*\(#\|$\)' "$DF_DIR/modules.conf" 2>/dev/null; }
+
+df_modules_available() {
+  local os id type target def mos desc
+  os=$(df_os)
+  _df_manifest | while IFS='|' read -r id type target def mos desc; do
+    case ",$mos," in *,all,*|*",$os,"*) printf '%s\n' "$id" ;; esac
+  done
+}
+
+# df_module_field ID FIELD (type|target|default|os|description)
+df_module_field() {
+  local want=$1 field=$2 id type target def mos desc
+  _df_manifest | while IFS='|' read -r id type target def mos desc; do
+    [ "$id" = "$want" ] || continue
+    case "$field" in
+      type) printf '%s\n' "$type" ;; target) printf '%s\n' "$target" ;; default) printf '%s\n' "$def" ;;
+      os) printf '%s\n' "$mos" ;; description) printf '%s\n' "$desc" ;;
+    esac
+    break
+  done
+}
+
+df_modules_enabled() { cat "$DF_CONFIG/modules.enabled" 2>/dev/null; }
+
+df_modules_new() {
+  local id known
+  known=$(cat "$DF_CONFIG/modules.known" 2>/dev/null)
+  df_modules_available | while read -r id; do
+    printf '%s\n' "$known" | grep -qxF -- "$id" || printf '%s\n' "$id"
+  done
+}
+
+# _df_list_add FILE ID / _df_list_remove FILE ID: one id per line, idempotent.
+_df_list_add() {
+  mkdir -p "$(dirname "$1")"
+  grep -qxF -- "$2" "$1" 2>/dev/null || printf '%s\n' "$2" >> "$1"
+}
+_df_list_remove() {
+  [ -f "$1" ] || return 0
+  grep -vxF -- "$2" "$1" > "$1.tmp"; mv "$1.tmp" "$1"
+}
+
+# df_modules_select --all|--new: ask which modules to enable, update enabled/known.
+df_modules_select() {
+  local mode=${1:---new} ids id chosen='' def desc ordered n_on=0 binds line out i
+  case "$mode" in --all) ids=$(df_modules_available) ;; --new) ids=$(df_modules_new) ;; *) df_err "Option inconnue : $mode (--all ou --new)"; return 2 ;; esac
+  [ -n "$ids" ] || return 0
+  # defaults first, so they can be preselected as a block
+  ordered=$(for id in $ids; do [ "$(df_module_field "$id" default)" = on ] && echo "$id"; done
+            for id in $ids; do [ "$(df_module_field "$id" default)" = on ] || echo "$id"; done)
+  for id in $ids; do [ "$(df_module_field "$id" default)" = on ] && n_on=$((n_on + 1)); done
+
+  if [ "${DOTFILES_ASSUME:-}" = defaults ]; then
+    for id in $ordered; do [ "$(df_module_field "$id" default)" = on ] && chosen="$chosen$id
+"; done
+  elif [ -z "${DOTFILES_ASSUME:-}" ] && command -v fzf >/dev/null 2>&1 && df_is_tty; then
+    binds='first'
+    i=0; while [ "$i" -lt "$n_on" ]; do binds="$binds+toggle+down"; i=$((i + 1)); done
+    binds="$binds+first"
+    out=$(for id in $ordered; do printf '%s\t%s\n' "$id" "$(df_module_field "$id" description)"; done \
+      | fzf --multi --delimiter='\t' --with-nth=1,2 --bind "load:$binds" \
+          --header 'Tab : cocher/décocher, Entrée : valider') || out=''
+    chosen=$(printf '%s\n' "$out" | cut -f1)
+  else
+    for id in $ordered; do
+      def=$(df_module_field "$id" default); desc=$(df_module_field "$id" description)
+      if df_confirm "Activer $id ($desc) ?" "$([ "$def" = on ] && echo y || echo n)"; then chosen="$chosen$id
+"; fi
+    done
+  fi
+
+  mkdir -p "$DF_CONFIG"
+  for id in $ids; do
+    if printf '%s\n' "$chosen" | grep -qxF -- "$id"; then _df_list_add "$DF_CONFIG/modules.enabled" "$id"
+    elif [ "$mode" = --all ]; then _df_list_remove "$DF_CONFIG/modules.enabled" "$id"; fi
+    _df_list_add "$DF_CONFIG/modules.known" "$id"
+  done
+  [ -f "$DF_CONFIG/modules.enabled" ] || : > "$DF_CONFIG/modules.enabled"
+}
+
+df_cmd__legacy_ids() {
+  local avail id
+  avail=$(df_modules_available)
+  for id in $DF_LEGACY_MODULES; do printf '%s\n' "$avail" | grep -xF -- "$id"; done
+}
+
+# First run after the upgrade: keep exactly what the pre-manifest install loaded, no prompt.
+df_modules_migrate() {
+  [ -f "$DF_CONFIG/modules.enabled" ] && return 0
+  mkdir -p "$DF_CONFIG"
+  df_cmd__legacy_ids > "$DF_CONFIG/modules.enabled"
+  cp "$DF_CONFIG/modules.enabled" "$DF_CONFIG/modules.known"
+}
+
+# _df_target_key TARGET KEY: value of key=value in a tool target (values contain no spaces).
+_df_target_key() {
+  local w
+  for w in $1; do case "$w" in "$2="*) printf '%s\n' "${w#*=}"; return 0 ;; esac; done
+  return 1
+}
+
+_df_install_tool() { # ID: 0 ok/skipped, 1 failed
+  local id=$1 name=${1#*:} target mgr pkg hint
+  command -v "$name" >/dev/null 2>&1 && return 0
+  target=$(df_module_field "$id" target)
+  mgr=$(df_pkg_manager)
+  hint=$(_df_target_key "$target" hint)
+  if [ "$mgr" != none ] && pkg=$(_df_target_key "$target" "$mgr"); then
+    df_info "Installation de $name..."
+    df_pkg_install $pkg
+    return $?
+  fi
+  df_warn "$name : pas de paquet pour ce système${hint:+, installation manuelle : $hint}"
+  return 0
+}
+
+_df_install_omz_ext() { # ID
+  local name=${1#*:} dest url
+  dest="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/$name"
+  [ -d "$dest" ] && return 0
+  url=$(df_module_field "$1" target)
+  df_info "Installation du plugin $name..."
+  git clone --depth=1 "$url" "$dest"
+}
+
+# df_modules_install IDS...: never aborts on one failure; returns the failure count.
+df_modules_install() {
+  local id type fails=0 fn
+  for id in "$@"; do
+    type=$(df_module_field "$id" type)
+    case "$type" in
+      tool) _df_install_tool "$id" ;;
+      omz-ext) _df_install_omz_ext "$id" ;;
+      script) fn=$(df_module_field "$id" target); "$fn" ;;
+      *) continue ;;
+    esac || { df_warn "Échec de l'installation de $id, les autres modules continuent"; fails=$((fails + 1)); }
+  done
+  return $fails
+}
+
+df_cmd_modules() {
+  local before after id new=''
+  before=$(df_modules_enabled)
+  df_modules_select --all || return $?
+  after=$(df_modules_enabled)
+  for id in $after; do printf '%s\n' "$before" | grep -qxF -- "$id" || new="$new $id"; done
+  # shellcheck disable=SC2086
+  [ -z "$new" ] || df_modules_install $new
+}
+
+_df_module_installed() { # ID
+  local name=${1#*:}
+  case "$1" in
+    script:bat) command -v bat >/dev/null 2>&1 || command -v batcat >/dev/null 2>&1 ;;
+    script:welcome) command -v fortune >/dev/null 2>&1 && command -v ponysay >/dev/null 2>&1 && command -v lolcat >/dev/null 2>&1 ;;
+    script:p10k) [ -d "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k" ] ;;
+    *) command -v "$name" >/dev/null 2>&1 ;;
+  esac
+}
+
+df_cmd_check() {
+  local id type hint missing=0
+  for id in $(df_modules_enabled); do
+    type=$(df_module_field "$id" type)
+    case "$type" in tool|script) ;; *) continue ;; esac
+    if _df_module_installed "$id"; then df_ok "$id installé"
+    else
+      hint=$(_df_target_key "$(df_module_field "$id" target)" hint)
+      df_warn "$id manquant : lancez « dotfiles modules »${hint:+ ou voir $hint}"
+      missing=$((missing + 1))
+    fi
+  done
+  [ "$missing" -eq 0 ]
+}
