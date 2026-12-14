@@ -218,6 +218,15 @@ test_install_apt_uses_sudo() {
   assert_contains "$(cat "$TMP/calls")" "apt-get install -y hyperfine" "apt path"
 }
 
+test_install_apt_updates_once_before_first_install() {
+  fake_env; rm "$FB/brew"; _DF_APT_UPDATED=
+  PATH="$FB:/usr/bin:/bin" df_modules_install tool:hyperfine tool:fzf tool:zoxide >/dev/null 2>&1
+  local calls; calls=$(grep '^apt-get' "$TMP/calls")
+  assert_eq 1 "$(printf '%s\n' "$calls" | grep -c 'apt-get update')" "apt-get update exactly once"
+  assert_contains "$(printf '%s\n' "$calls" | head -n1)" "apt-get update" "update precedes the first install"
+  assert_eq 3 "$(printf '%s\n' "$calls" | grep -c 'apt-get install')" "three installs"
+}
+
 test_install_omz_ext() {
   fake_env
   PATH="$FB:/usr/bin:/bin" df_modules_install omz-ext:zsh-autosuggestions >/dev/null 2>&1
