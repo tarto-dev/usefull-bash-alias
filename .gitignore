@@ -5,3 +5,4 @@ ssh/aliases.zsh
 # Local working docs and agent scratch
 docs/superpowers/
 .superpowers/
+.dotfiles-tokens
