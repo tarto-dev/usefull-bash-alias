@@ -41,7 +41,7 @@ Les anciennes commandes restent disponibles comme alias : `dotfiles-update`, `do
 
 Chaque plugin, alias, fonction ou outil est un module que vous activez à la carte. Le catalogue est dans `modules.conf` (identifiant, type, cible, activé par défaut, système, description). Les modules limités à un système (`macos`, `linux`, `wsl`) ne sont proposés que là.
 
-`dotfiles modules` affiche la liste. Avec fzf 0.45 ou plus récent, c'est une liste à cocher (Tab pour cocher ou décocher, Entrée pour valider, Échap pour annuler). Sinon, une question o/n par module. Les modules par défaut sont présélectionnés.
+`dotfiles modules` affiche la liste. Avec fzf 0.45 ou plus récent, c'est une liste à cocher (Tab pour cocher ou décocher, Entrée pour valider, Échap pour annuler). Sinon, une question o/n par module. La présélection reprend vos choix actuels ; les modules jamais vus sont présélectionnés selon leur valeur par défaut. Sans terminal, rien n'est modifié (`DOTFILES_ASSUME=defaults` accepte la présélection).
 
 Votre choix est stocké dans `~/.config/dotfiles/` (`modules.enabled`, `modules.known`). Quand une release ajoute des modules, ils vous sont proposés une fois, sans toucher à vos choix précédents.
 
@@ -68,6 +68,8 @@ Alias SSH : `ssh/aliases.zsh` est ignoré par git et créé vide à l'installati
 Les mises à jour suivent les releases (tags `vX.Y.Z`), pas les commits de `master`. Une fois par jour, un fetch silencieux en arrière-plan repère les nouvelles releases. Au premier prompt suivant, le changelog s'affiche et la question est posée : `o` met à jour, `N` refuse, `p` (« plus tard ») ne repose pas la question pendant 24 h.
 
 La mise à jour est refusée, avec la raison, si `~/.dotfiles` contient des modifications non commitées, une HEAD détachée ou des commits non poussés. `dotfiles update` fait la même chose à la demande.
+
+`dotfiles update` (et l'alias `dotfiles-update`) ne suit que les releases : sur une machine où vous développez les dotfiles, récupérez les commits non publiés avec `git -C ~/.dotfiles pull`.
 
 Avant chaque mise à jour, une sauvegarde est écrite dans `~/.local/state/dotfiles/backups/` (les 5 dernières sont gardées) : le commit courant, `~/.config/dotfiles`, `~/.dotfiles-tokens`, `~/.zshrc` et `~/.gitconfig`. Si la mise à jour échoue, le retour arrière est automatique.
 
