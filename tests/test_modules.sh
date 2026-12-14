@@ -336,6 +336,18 @@ test_check_offers_fix() {
   assert_not_contains "$(cat "$TMP/calls")" "ast-grep" "declined module skipped"
 }
 
+test_install_hints_brew_not_loaded() {
+  fake_env; rm "$FB/brew"
+  mkdir -p "$TMP/linuxbrew"; printf '#!/bin/sh\n' > "$TMP/linuxbrew/brew"; chmod +x "$TMP/linuxbrew/brew"
+  local out
+  out=$(PATH="$FB:/usr/bin:/bin" DF_BREW_CANDIDATES="$TMP/linuxbrew/brew" df_modules_install tool:xh 2>&1)
+  assert_contains "$out" "brew est installé mais pas chargé" "says brew is not loaded"
+  assert_contains "$out" "exec zsh" "tells how to reload"
+  assert_not_contains "$out" "pas de paquet" "no misleading no-package message"
+  out=$(PATH="$FB:/usr/bin:/bin" DF_BREW_CANDIDATES="$TMP/nowhere/brew" df_modules_install tool:xh 2>&1)
+  assert_contains "$out" "pas de paquet pour ce système" "no brew at all: unchanged message"
+}
+
 test_extract_not_in_manifest() {
   assert_not_contains "$(df_modules_available)" "omz:extract" "extract excluded"
 }
