@@ -33,6 +33,7 @@ Ouvrez ensuite un nouveau terminal. Relancer `install.sh` réinstalle sans rien 
 | `dotfiles var sync` | Crée ou complète le fichier de tokens, corrige les droits, signale les fuites |
 | `dotfiles release X.Y.Z` | Mainteneur : publie une release (voir plus bas) |
 | `dotfiles check` | Vérifie que les outils des modules activés sont installés |
+| `dotfiles uninstall` | Désinstalle : retire les liens, restaure vos anciens fichiers (voir plus bas) |
 | `dotfiles help` | Aide, avec la liste des raccourcis shell |
 
 Les anciennes commandes restent disponibles comme alias : `dotfiles-update`, `dotfiles-check`, `dotfiles-install-requirements` (= `dotfiles modules`) et `dotfiles-help`.
@@ -81,6 +82,20 @@ dotfiles rollback 20261214-093000    # une sauvegarde précise
 ```
 
 Le retour est refusé si des commits locaux seraient perdus ou si l'arbre n'est pas propre. Les fichiers modifiés depuis la sauvegarde sont conservés à côté, en `*.before-rollback`.
+
+## Désinstallation
+
+```bash
+dotfiles uninstall
+```
+
+La commande résume ce qu'elle va faire et demande une confirmation (non par défaut). Sans terminal, elle refuse et ne touche à rien (`DOTFILES_ASSUME=yes` pour confirmer sans question).
+
+Elle supprime `~/.zshrc` et `~/.gitconfig` seulement s'ils sont des liens vers `~/.dotfiles` : tout autre fichier est laissé en place et signalé. Pour chaque lien supprimé, votre ancien fichier est restauré depuis la sauvegarde `~/.dotfiles_backup_<date>` la plus récente, sinon depuis le `*.bak-<date>` le plus récent. `~/.bashrc`, `~/.bash_profile`, `~/.bash_aliases` et `~/.bash_functions` sont aussi restaurés depuis cette sauvegarde s'ils sont absents. Un fichier existant n'est jamais écrasé.
+
+Une seconde question (non par défaut) propose de supprimer `~/.dotfiles`, `~/.config/dotfiles` et `~/.local/state/dotfiles` (qui contient les sauvegardes des mises à jour).
+
+Restent en place, listés à la fin pour que vous les supprimiez à la main : `~/.dotfiles-tokens`, `~/.zshrc.local`, `~/.gitconfig.local` et les dossiers `~/.dotfiles_backup_*`. Le shell de connexion n'est pas modifié : pour revenir à bash, lancez `chsh -s /bin/bash`. Ouvrez ensuite un nouveau terminal. Sans `~/.zshrc`, zsh lance son assistant de première configuration.
 
 ## Publier une release (mainteneur)
 
