@@ -51,9 +51,30 @@ _df_list_remove() {
   grep -vxF -- "$2" "$1" > "$1.tmp"; mv "$1.tmp" "$1"
 }
 
+# fzf >= 0.45 needed: load event (0.36) and transform action (0.45).
+_df_fzf_ok() {
+  local v
+  command -v fzf >/dev/null 2>&1 || return 1
+  v=$(fzf --version 2>/dev/null | awk '{print $1}')
+  case "$v" in [0-9]*.[0-9]*.[0-9]*) ;; *) return 1 ;; esac
+  ! df_semver_gt 0.45.0 "$v"
+}
+
+# _df_fzf_select N_ON: stdin = "id<TAB>description" lines, the first N_ON preselected.
+# Enter with nothing selected aborts, so an explicit "none" enables nothing.
+# DF_FZF_EXTRA is appended to the load binding (tests only).
+_df_fzf_select() {
+  local binds=first i=0
+  while [ "$i" -lt "$1" ]; do binds="$binds+toggle+down"; i=$((i + 1)); done
+  fzf --multi --layout=reverse --delimiter='\t' --with-nth=1,2 \
+    --bind "load:$binds+first${DF_FZF_EXTRA:-}" \
+    --bind 'enter:transform:[ "$FZF_SELECT_COUNT" -eq 0 ] && echo abort || echo accept' \
+    --header 'Tab : cocher/décocher, Entrée : valider'
+}
+
 # df_modules_select --all|--new: ask which modules to enable, update enabled/known.
 df_modules_select() {
-  local mode=${1:---new} ids id chosen='' def desc ordered n_on=0 binds line out i
+  local mode=${1:---new} ids id chosen='' def desc ordered n_on=0 out
   case "$mode" in --all) ids=$(df_modules_available) ;; --new) ids=$(df_modules_new) ;; *) df_err "Option inconnue : $mode (--all ou --new)"; return 2 ;; esac
   [ -n "$ids" ] || return 0
   # defaults first, so they can be preselected as a block
@@ -64,13 +85,9 @@ df_modules_select() {
   if [ "${DOTFILES_ASSUME:-}" = defaults ]; then
     for id in $ordered; do [ "$(df_module_field "$id" default)" = on ] && chosen="$chosen$id
 "; done
-  elif [ -z "${DOTFILES_ASSUME:-}" ] && command -v fzf >/dev/null 2>&1 && df_is_tty; then
-    binds='first'
-    i=0; while [ "$i" -lt "$n_on" ]; do binds="$binds+toggle+down"; i=$((i + 1)); done
-    binds="$binds+first"
+  elif [ -z "${DOTFILES_ASSUME:-}" ] && _df_fzf_ok && df_is_tty; then
     out=$(for id in $ordered; do printf '%s\t%s\n' "$id" "$(df_module_field "$id" description)"; done \
-      | fzf --multi --delimiter='\t' --with-nth=1,2 --bind "load:$binds" \
-          --header 'Tab : cocher/décocher, Entrée : valider') || out=''
+      | _df_fzf_select "$n_on") || out=''
     chosen=$(printf '%s\n' "$out" | cut -f1)
   else
     for id in $ordered; do
