@@ -90,7 +90,7 @@ df_modules_select() {
   case "$mode" in --all) ids=$(df_modules_available) ;; --new) ids=$(df_modules_new) ;; *) df_err "Option inconnue : $mode (--all ou --new)"; return 2 ;; esac
   [ -n "$ids" ] || return 0
   if [ -z "${DOTFILES_ASSUME:-}" ] && ! df_is_tty; then
-    df_warn "Pas de terminal : modules inchangés (DOTFILES_ASSUME=defaults pour les valeurs par défaut)."
+    df_warn "Pas de terminal : modules inchangés (DOTFILES_ASSUME=defaults pour accepter la présélection)."
     return 1
   fi
   on=$(for id in $ids; do _df_prechecked "$id" && echo "$id"; done)
