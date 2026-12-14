@@ -197,6 +197,12 @@ test_wrapper_reloads_even_when_modules_installs_fail() {
   assert_contains "$out" "rc=1" "failed install status is still returned"
 }
 
+test_wrapper_does_not_reload_after_uninstall() {
+  local out
+  out=$(DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles uninstall; echo after' </dev/null 2>&1)
+  assert_contains "$out" "after" "no exec zsh after uninstall"
+}
+
 test_first_prompt_runs_once_without_zle() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP: test_first_prompt_runs_once_without_zle (python3 missing)"; return 0; }
   pty_setup

@@ -11,6 +11,7 @@ dotfiles() {
       [[ -n $before && $before != $after && -o interactive ]] && exec zsh ;;
     modules)
       [[ $enabled != "$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)" && -o interactive ]] && exec zsh ;;
+    uninstall) ;;  # never reload: the repo this shell would source may be gone
     var)
       case $2 in
         add|update) [[ -f $DF_TOKENS ]] && source "$DF_TOKENS" ;;

@@ -25,6 +25,7 @@ Usage : dotfiles <commande> [arguments]
   var sync                crée/complète le fichier de tokens, corrige les droits, signale les fuites
   release X.Y.Z           (mainteneur) tag annoté vX.Y.Z, push, release GitHub
   check                   vérifie l'installation
+  uninstall               retire les liens, restaure vos anciens fichiers, propose de supprimer ~/.dotfiles
   help                    affiche cette aide
 USAGE
   # Raccourcis shell disponibles une fois les dotfiles chargés (anciennement dotfiles-help).
