@@ -184,16 +184,15 @@ df_modules_install() {
   return $fails
 }
 
-# df_modules_select_install --all|--new: select, then install what got enabled. Returns select's
-# status on cancel, else the install failure count.
+# df_modules_select_install --all|--new: select, then install every enabled module still missing,
+# not only the newly enabled ones: a tool skipped on an earlier run (no package then) gets another
+# try. Returns select's status on cancel, else the install failure count.
 df_modules_select_install() {
-  local before after id new=''
-  before=$(df_modules_enabled)
+  local todo
   df_modules_select "$1" || return $?
-  after=$(df_modules_enabled)
-  for id in $after; do printf '%s\n' "$before" | grep -qxF -- "$id" || new="$new $id"; done
+  todo=$(df_modules_missing)
   # shellcheck disable=SC2086
-  [ -z "$new" ] || df_modules_install $new
+  [ -z "$todo" ] || df_modules_install $todo
 }
 
 df_cmd_modules() { df_modules_select_install --all; }
@@ -204,8 +203,18 @@ _df_module_installed() { # ID
     script:bat) command -v bat >/dev/null 2>&1 || command -v batcat >/dev/null 2>&1 ;;
     script:welcome) command -v fortune >/dev/null 2>&1 && command -v ponysay >/dev/null 2>&1 && command -v lolcat >/dev/null 2>&1 ;;
     script:p10k) [ -d "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k" ] ;;
+    omz-ext:*) [ -d "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/$name" ] ;;
     *) command -v "$name" >/dev/null 2>&1 ;;
   esac
+}
+
+# df_modules_missing: enabled modules that install something (tool, script, omz-ext) and are not
+# installed yet, one per line.
+df_modules_missing() {
+  local id
+  for id in $(df_modules_enabled); do
+    case "$(df_module_field "$id" type)" in tool|script|omz-ext) _df_module_installed "$id" || echo "$id" ;; esac
+  done
 }
 
 df_cmd_check() {

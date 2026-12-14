@@ -299,6 +299,15 @@ test_check_reports_missing() {
   assert_eq 1 "$rc" "non-zero when something is missing"
 }
 
+test_select_install_retries_enabled_but_missing() {
+  # Enabled on an earlier run that had no package for it (e.g. apt before brew was installed).
+  reset_state; fake_env
+  printf 'tool:xh\n' > "$DF_CONFIG/modules.enabled"
+  df_modules_available > "$DF_CONFIG/modules.known"
+  PATH="$FB:/usr/bin:/bin" DOTFILES_ASSUME=defaults df_modules_select_install --all >/dev/null 2>&1
+  assert_contains "$(cat "$TMP/calls")" "brew install xh" "already-enabled missing tool installed"
+}
+
 test_extract_not_in_manifest() {
   assert_not_contains "$(df_modules_available)" "omz:extract" "extract excluded"
 }
