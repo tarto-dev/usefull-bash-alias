@@ -73,6 +73,9 @@ for f in zsh ext aliases functions modules.conf; do ln -s "$ROOT/$f" "$FD/$f"; d
 cat > "$FD/bin/dotfiles" <<'EOF'
 #!/bin/sh
 case "$1" in
+  uninstall)
+    # Changes the state the wrapper watches for a reload; uninstall must still not reload.
+    echo omz:docker >> "$XDG_CONFIG_HOME/dotfiles/modules.enabled" ;;
   _first-prompt|modules)
     t=no; [ -t 0 ] && [ -t 1 ] && t=yes
     echo "$1 tty=$t" >> "$FAKE_LOG"
@@ -198,9 +201,10 @@ test_wrapper_reloads_even_when_modules_installs_fail() {
 }
 
 test_wrapper_does_not_reload_after_uninstall() {
+  printf '%s\n' omz:git > "$CFG/modules.enabled"
   local out
-  out=$(DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles uninstall; echo after' </dev/null 2>&1)
-  assert_contains "$out" "after" "no exec zsh after uninstall"
+  out=$(DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles uninstall; echo "after rc=$?"' </dev/null 2>&1)
+  assert_contains "$out" "after rc=0" "no exec zsh after uninstall, even when modules.enabled changed"
 }
 
 test_first_prompt_runs_once_without_zle() {
