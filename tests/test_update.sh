@@ -191,6 +191,8 @@ test_failed_merge_does_not_roll_back() {
   assert_eq 1 "$rc" "exit 1"
   assert_eq "$(sha "$U" v1.1.0)" "$(g rev-parse HEAD)" "the other terminal's update is kept"
   assert_not_contains "$out" "Retour à" "no rollback after a failed merge"
+  assert_not_contains "$out" "rien n'a été modifié" "no false claim that nothing changed"
+  assert_contains "$out" "vérifiez « git status »" "points to git status"
 }
 
 test_rollback_restores() {
