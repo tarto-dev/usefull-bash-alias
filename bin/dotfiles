@@ -24,7 +24,8 @@ Usage : dotfiles <commande> [arguments]
   var show KEY            affiche la valeur en clair après confirmation
   var sync                crée/complète le fichier de tokens, corrige les droits, signale les fuites
   release X.Y.Z           (mainteneur) tag annoté vX.Y.Z, push, release GitHub
-  check                   vérifie l'installation
+  check | doctor          vérifie l'installation et propose d'installer ce qui manque, un par un
+  fix                     installe tous les modules activés manquants, sans question
   uninstall               retire les liens, restaure vos anciens fichiers, propose de supprimer ~/.dotfiles
   help                    affiche cette aide
 USAGE

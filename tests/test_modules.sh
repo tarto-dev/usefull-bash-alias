@@ -308,6 +308,34 @@ test_select_install_retries_enabled_but_missing() {
   assert_contains "$(cat "$TMP/calls")" "brew install xh" "already-enabled missing tool installed"
 }
 
+test_fix_installs_enabled_but_missing() {
+  reset_state; fake_env
+  printf 'tool:xh\nomz:git\n' > "$DF_CONFIG/modules.enabled"
+  PATH="$FB:/usr/bin:/bin" df_cmd_fix >/dev/null 2>&1
+  assert_contains "$(cat "$TMP/calls")" "brew install xh" "fix installs the missing tool"
+  : > "$TMP/calls"; mkdir -p "$TMP/has"; printf '#!/bin/sh\n' > "$TMP/has/xh"; chmod +x "$TMP/has/xh"
+  PATH="$TMP/has:$FB:/usr/bin:/bin" df_cmd_fix >/dev/null 2>&1
+  assert_eq "" "$(cat "$TMP/calls")" "nothing missing: no install"
+}
+
+test_check_offers_fix() {
+  reset_state; fake_env
+  printf 'tool:xh\n' > "$DF_CONFIG/modules.enabled"
+  PATH="$FB:/usr/bin:/bin" DOTFILES_ASSUME=no df_cmd_check >/dev/null 2>&1
+  assert_eq "" "$(cat "$TMP/calls" 2>/dev/null)" "declined: check installs nothing"
+  PATH="$FB:/usr/bin:/bin" DOTFILES_ASSUME=yes df_cmd_check >/dev/null 2>&1
+  assert_contains "$(cat "$TMP/calls")" "brew install xh" "accepted: check installs"
+  # One by one: yes to the summary, then no to hyperfine and yes to xh.
+  : > "$TMP/calls"; printf 'tool:xh\ntool:ast-grep\n' > "$DF_CONFIG/modules.enabled"
+  local out
+  out=$( df_confirm() { echo "Q: $1" >&2; case "$1" in *ast-grep*) return 1 ;; esac; return 0; }
+    PATH="$FB:/usr/bin:/bin" df_cmd_check 2>&1 )
+  assert_contains "$out" "2 module(s) manquant(s)" "summary counts missing modules"
+  assert_contains "$out" "Q: Installer tool:ast-grep ?" "asks per module"
+  assert_contains "$(cat "$TMP/calls")" "brew install xh" "accepted module installed"
+  assert_not_contains "$(cat "$TMP/calls")" "ast-grep" "declined module skipped"
+}
+
 test_extract_not_in_manifest() {
   assert_not_contains "$(df_modules_available)" "omz:extract" "extract excluded"
 }

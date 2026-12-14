@@ -32,7 +32,8 @@ Ouvrez ensuite un nouveau terminal. Relancer `install.sh` réinstalle sans rien 
 | `dotfiles var show KEY` | Affiche la valeur en clair après confirmation |
 | `dotfiles var sync` | Crée ou complète le fichier de tokens, corrige les droits, signale les fuites |
 | `dotfiles release X.Y.Z` | Mainteneur : publie une release (voir plus bas) |
-| `dotfiles check` | Vérifie que les outils des modules activés sont installés |
+| `dotfiles check` (ou `doctor`) | Vérifie que les modules activés sont installés et propose d'installer ce qui manque, un par un |
+| `dotfiles fix` | Installe tous les modules activés manquants, sans question |
 | `dotfiles uninstall` | Désinstalle : retire les liens, restaure vos anciens fichiers (voir plus bas) |
 | `dotfiles help` | Aide, avec la liste des raccourcis shell |
 
