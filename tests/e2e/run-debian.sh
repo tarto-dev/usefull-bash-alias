@@ -28,6 +28,13 @@ en=~/.config/dotfiles/modules.enabled
 [ -s "$en" ] && ok "modules.enabled not empty" || ko "modules.enabled empty"
 grep -qx "source:aliases-macos" "$en" && ko "aliases-macos enabled on Linux" || ok "no aliases-macos"
 zsh -i -c "type dotfiles" </dev/null >/dev/null 2>&1 && ok "dotfiles available in zsh" || ko "dotfiles not found in zsh -i"
+# Every default tool/script module must really be installed (not just enabled).
+# Debian puts fortune in /usr/games, which is not on PATH by default.
+export PATH="$HOME/.local/bin:/usr/games:$PATH"
+for t in fzf zoxide thefuck eza fortune ponysay lolcat; do
+  command -v "$t" >/dev/null 2>&1 && ok "installed: $t" || ko "not installed: $t"
+done
+{ command -v bat || command -v batcat; } >/dev/null 2>&1 && ok "installed: bat" || ko "not installed: bat"
 out=$(zsh -c exit 2>&1); [ -z "$out" ] && ok "zsh -c exit silent" || ko "zsh -c exit printed: $out"
 exit $fail
 '

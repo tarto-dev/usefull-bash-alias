@@ -5,11 +5,17 @@ df_sudo() {
   if [ "$(id -u)" -eq 0 ] || ! command -v sudo >/dev/null 2>&1; then "$@"; else sudo "$@"; fi
 }
 
+# apt package lists may be empty on a fresh machine: refresh once per process, before the first install.
+_df_apt_install() {
+  if [ -z "${_DF_APT_UPDATED:-}" ]; then df_sudo apt-get update -q || return 1; _DF_APT_UPDATED=1; fi
+  df_sudo apt-get install -y "$@"
+}
+
 # df_pkg_install PKG...: install with the detected package manager.
 df_pkg_install() {
   case "$(df_pkg_manager)" in
     brew) brew install "$@" ;;
-    apt) df_sudo apt-get install -y "$@" ;;
+    apt) _df_apt_install "$@" ;;
     dnf) df_sudo dnf install -y "$@" ;;
     pacman) df_sudo pacman -S --noconfirm "$@" ;;
     *) df_warn "Aucun gestionnaire de paquets trouvé : installez manuellement $*"; return 1 ;;
@@ -27,7 +33,7 @@ df_install_p10k() {
 df_install_bat() {
   if command -v bat >/dev/null 2>&1; then df_ok "bat déjà installé"; return 0; fi
   if [ "$(df_pkg_manager)" = apt ]; then
-    df_sudo apt-get install -y bat 2>/dev/null || df_sudo apt-get install -y batcat || return 1
+    _df_apt_install bat 2>/dev/null || _df_apt_install batcat || return 1
     if command -v batcat >/dev/null 2>&1 && ! command -v bat >/dev/null 2>&1; then
       mkdir -p "$HOME/.local/bin"
       ln -sf "$(command -v batcat)" "$HOME/.local/bin/bat"
@@ -46,12 +52,15 @@ df_install_eza() {
   if [ "$(df_pkg_manager)" = apt ]; then
     df_info "Installation d'eza via le dépôt deb..."
     df_sudo mkdir -p /etc/apt/keyrings
-    wget -qO- https://raw.githubusercontent.com/eza-community/eza/main/deb.asc \
-      | df_sudo gpg --dearmor -o /etc/apt/keyrings/gierens.gpg 2>/dev/null
-    echo "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main" \
-      | df_sudo tee /etc/apt/sources.list.d/gierens.list >/dev/null
-    df_sudo chmod 644 /etc/apt/keyrings/gierens.gpg /etc/apt/sources.list.d/gierens.list
-    if df_sudo apt-get update -q && df_sudo apt-get install -y eza; then df_ok "eza installé"; return 0; fi
+    # Without gpg the key cannot be installed: skip the repo (a keyless source would break every apt update).
+    if command -v gpg >/dev/null 2>&1 \
+      && curl -fsSL https://raw.githubusercontent.com/eza-community/eza/main/deb.asc \
+        | df_sudo gpg --dearmor -o /etc/apt/keyrings/gierens.gpg 2>/dev/null; then
+      echo "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main" \
+        | df_sudo tee /etc/apt/sources.list.d/gierens.list >/dev/null
+      df_sudo chmod 644 /etc/apt/keyrings/gierens.gpg /etc/apt/sources.list.d/gierens.list
+      if df_sudo apt-get update -q && df_sudo apt-get install -y eza; then df_ok "eza installé"; return 0; fi
+    fi
   fi
   local arch eza_arch tmpdir rc
   arch=$(uname -m)
@@ -61,7 +70,7 @@ df_install_eza() {
     *) df_warn "eza : architecture $arch non gérée, voir https://github.com/eza-community/eza/releases"; return 1 ;;
   esac
   tmpdir=$(mktemp -d)
-  wget -qO "$tmpdir/eza.tar.gz" "https://github.com/eza-community/eza/releases/latest/download/eza_${eza_arch}.tar.gz" \
+  curl -fsSL -o "$tmpdir/eza.tar.gz" "https://github.com/eza-community/eza/releases/latest/download/eza_${eza_arch}.tar.gz" \
     && tar -xzf "$tmpdir/eza.tar.gz" -C "$tmpdir" \
     && df_sudo mv "$tmpdir/eza" /usr/local/bin/eza \
     && df_sudo chmod +x /usr/local/bin/eza
@@ -86,12 +95,13 @@ df_install_welcome() {
   else
     if ! command -v ponysay >/dev/null 2>&1; then
       tmpdir=$(mktemp -d)
-      wget -qO "$tmpdir/$deb" "https://vcheng.org/ponysay/$deb" && df_sudo apt install -y "$tmpdir/$deb" \
+      curl -fsSL -o "$tmpdir/$deb" "https://vcheng.org/ponysay/$deb" && df_sudo apt install -y "$tmpdir/$deb" \
         || { df_warn "ponysay : installation manuelle, https://vcheng.org/ponysay/$deb"; rc=1; }
       rm -rf "$tmpdir"
     fi
     if ! command -v lolcat >/dev/null 2>&1; then
-      if command -v gem >/dev/null 2>&1; then gem install lolcat >/dev/null 2>&1 || { df_warn "lolcat : échec de gem install"; rc=1; }
+      if df_pkg_install lolcat >/dev/null 2>&1; then :
+      elif command -v gem >/dev/null 2>&1; then gem install lolcat >/dev/null 2>&1 || { df_warn "lolcat : échec de gem install"; rc=1; }
       else pip3 install lolcat >/dev/null 2>&1 || { df_warn "lolcat : essayez gem install lolcat"; rc=1; }
       fi
     fi
