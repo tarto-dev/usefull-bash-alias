@@ -64,7 +64,7 @@ _df_var_write() { # add|update KEY
   v=$(_df_var_read)
   [ -n "$v" ] || { df_err "Valeur vide refusée. Relancez : dotfiles var $mode $key"; exit 1; }
   if [ "$mode" = add ]; then
-    ( umask 077; _df_var_line "$key" "$v" >> "$DF_TOKENS" ); chmod 600 "$DF_TOKENS"
+    ( umask 077; df_ensure_eol "$DF_TOKENS"; _df_var_line "$key" "$v" >> "$DF_TOKENS" ); chmod 600 "$DF_TOKENS"
   else
     _df_var_rewrite "$key" "$v"
   fi
@@ -80,27 +80,32 @@ _df_var_list() {
 }
 
 _df_var_sync() {
-  local ex="$DF_DIR/tokens.example" line key buf= k v leak=0
+  local ex="$DF_DIR/tokens.example" line key buf= k v leak=0 pub= public=' '
   [ -f "$ex" ] || { df_err "Modèle introuvable : $ex. Vérifiez DOTFILES_DIR."; exit 1; }
   if [ ! -f "$DF_TOKENS" ]; then ( umask 077; : > "$DF_TOKENS" ); df_ok "Créé : $DF_TOKENS"; fi
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
-      "#"*) buf="$buf$line
+      "# dotfiles:public") pub=1; buf="$buf$line
+" ;;
+      "#"*) pub=; buf="$buf$line
 " ;;
       "export "*)
         key=${line#export }; key=${key%%=*}
+        [ -z "$pub" ] || public="$public$key "; pub=
         if ! _df_var_has "$key"; then
           ( umask 077; printf '\n%s%s\n' "$buf" "$line" >> "$DF_TOKENS" ); df_info "Ajouté : $key"
         fi
         buf= ;;
-      *) buf= ;;
+      *) pub=; buf= ;;
     esac
   done < "$ex"
   chmod 600 "$DF_TOKENS"
   for k in $(_df_var_keys); do [ -n "$(df_var_get "$k")" ] || df_warn "$k : vide (dotfiles var update $k)"; done
   for k in $(_df_var_keys); do
+    case "$public" in *" $k "*) continue ;; esac # marked « # dotfiles:public » in tokens.example
     v=$(df_var_get "$k")
-    [ -n "$v" ] || continue
+    # Under 12 chars a value matches unrelated text too easily to prove a leak.
+    [ "${#v}" -ge 12 ] || continue
     # Patterns come from a file descriptor, never from argv.
     if git -C "$DF_DIR" grep -F -q -f <(printf '%s\n' "$v") >/dev/null 2>&1 \
        || git -C "$DF_DIR" log --all -p 2>/dev/null | grep -F -q -f <(printf '%s\n' "$v"); then

@@ -99,4 +99,23 @@ test_sync_detects_leak() {
   DOTFILES_DIR="$repo" "$DF" var sync >/dev/null 2>&1; assert_eq 0 $? "clean -> 0"
 }
 
+test_add_after_missing_final_newline() {
+  fresh
+  ( umask 077; printf "export A_KEY='x'" > "$DOTFILES_TOKENS_FILE" )
+  add B_KEY y
+  assert_eq "x|y" "$( . "$DOTFILES_TOKENS_FILE"; printf '%s|%s' "$A_KEY" "$B_KEY" )" "both values intact"
+}
+
+test_sync_skips_public_and_short_values() {
+  fresh
+  local repo="$TMP/pubrepo" out rc
+  mkdir -p "$repo"; git -C "$repo" init -q; cp "$ROOT/tokens.example" "$repo/"
+  printf 'https://mantis.example.org\nshort1\n' > "$repo/old.txt"
+  git -C "$repo" add . && git -C "$repo" commit -qm c1
+  add MANTIS_URL https://mantis.example.org; add HF_TOKEN short1
+  out=$(DOTFILES_DIR="$repo" "$DF" var sync 2>&1); rc=$?
+  assert_eq 0 "$rc" "public key and short value are not leaks"
+  assert_not_contains "$out" "compromise" "no false alarm"
+}
+
 run_tests
