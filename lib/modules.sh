@@ -4,7 +4,7 @@
 DF_LEGACY_MODULES="omz:git omz:urltools omz:bgnotify omz-ext:zsh-autosuggestions omz-ext:zsh-syntax-highlighting
 source:aliases-system source:aliases-git source:aliases-macos source:aliases-linux
 source:functions-git source:functions-files source:functions-network source:functions-utils
-tool:fzf tool:zoxide tool:thefuck script:eza script:bat script:welcome script:p10k
+tool:fzf tool:zoxide tool:thefuck tool:lando script:eza script:bat script:welcome script:p10k
 omz-ext:zsh-history-enquirer source:lc-release source:smart-commit source:mantis-release"
 
 # Manifest lines (comments and blanks stripped).
