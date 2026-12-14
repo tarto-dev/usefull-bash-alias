@@ -52,6 +52,16 @@ test_noninteractive_zsh_is_silent() {
   assert_eq ok "$out" "silent with legacy fallback"
 }
 
+test_interactive_without_zle_is_silent() {
+  local bin="$TMP/fakebin" out
+  mkdir -p "$bin"
+  printf '#!/bin/sh\necho "bindkey \"^R\" foo; setopt zle"\n' > "$bin/fzf"
+  cp "$bin/fzf" "$bin/atuin"; chmod +x "$bin/fzf" "$bin/atuin"
+  printf '%s\n' omz:git tool:fzf tool:atuin > "$CFG/modules.enabled"
+  out=$(PATH="$bin:$PATH" zsh -i -c 'echo ok' </dev/null 2>&1)
+  assert_eq ok "$out" "no zle noise in zsh -i -c"
+}
+
 test_wrapper_defined_and_aliases() {
   printf '%s\n' omz:git > "$CFG/modules.enabled"
   local out; out=$(zsh -c 'source ~/.zshrc; whence -w dotfiles; alias dotfiles-help dotfiles-update dotfiles-check dotfiles-install-requirements' </dev/null 2>&1)
