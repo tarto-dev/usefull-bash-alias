@@ -131,7 +131,7 @@ test_select_without_tty_changes_nothing() {
     printf 'omz:git\nomz:docker\n' > "$DF_CONFIG/modules.enabled"; printf 'omz:git\n' > "$DF_CONFIG/modules.known"
     out=$(df_modules_select "$mode" 2>&1 </dev/null); rc=$?
     assert_eq 1 "$rc" "no tty $mode: returns 1"
-    assert_contains "$out" "DOTFILES_ASSUME=defaults" "no tty $mode: names the variable"
+    assert_contains "$out" "DOTFILES_ASSUME=defaults pour accepter la présélection" "no tty $mode: names the variable"
     assert_eq "omz:git omz:docker" "$(tr '\n' ' ' < "$DF_CONFIG/modules.enabled" | sed 's/ $//')" "no tty $mode: enabled untouched"
     assert_eq "omz:git" "$(cat "$DF_CONFIG/modules.known")" "no tty $mode: known untouched"
   done
