@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# dotfiles CLI: sources lib/*.sh and dispatches to df_cmd_<name>.
+self=$0
+while [ -L "$self" ]; do
+  t=$(readlink "$self")
+  case "$t" in /*) self=$t ;; *) self=$(dirname "$self")/$t ;; esac
+done
+DF_BIN_DIR=$(cd "$(dirname "$self")" && pwd)
+DF_ROOT=$(dirname "$DF_BIN_DIR")
+for f in "$DF_ROOT"/lib/*.sh; do . "$f"; done
+
+df_cmd_help() {
+  cat <<'USAGE'
+Usage : dotfiles <commande> [arguments]
+
+  install                 première installation ou réinstallation
+  update                  vérifie maintenant et propose la mise à jour
+  rollback                revient à l'état de la dernière sauvegarde
+  modules                 rouvre la liste à cocher des modules
+  var [list]              liste les clés du fichier de tokens (valeurs masquées)
+  var add KEY             ajoute un token (saisie masquée)
+  var update KEY          modifie un token existant
+  var delete KEY          supprime un token après confirmation
+  var show KEY            affiche la valeur en clair après confirmation
+  var sync                crée/complète le fichier de tokens, corrige les droits, signale les fuites
+  release X.Y.Z           (mainteneur) tag annoté vX.Y.Z, push, release GitHub
+  check                   vérifie l'installation
+  help                    affiche cette aide
+USAGE
+}
+
+cmd=${1:-help}
+[ $# -gt 0 ] && shift
+fn=df_cmd_$(printf '%s' "$cmd" | tr - _)
+if [ "$(type -t "$fn")" = function ]; then
+  "$fn" "$@"
+else
+  df_err "Commande inconnue : $cmd. Lancez « dotfiles help » pour la liste."
+  exit 2
+fi
