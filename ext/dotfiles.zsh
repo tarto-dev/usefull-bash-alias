@@ -4,7 +4,7 @@ dotfiles() {
   before=$(git -C "$DF_DIR" rev-parse HEAD 2>/dev/null)
   [[ $1 == modules ]] && enabled=$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)
   "$DF_DIR/bin/dotfiles" "$@"; rc=$?
-  (( rc == 0 )) || return $rc
+  [[ $1 == modules ]] || (( rc == 0 )) || return $rc
   case $1 in
     update|rollback)
       after=$(git -C "$DF_DIR" rev-parse HEAD 2>/dev/null)
@@ -17,7 +17,7 @@ dotfiles() {
         delete) [[ -n $3 ]] && unset "$3" ;;
       esac ;;
   esac
-  return 0
+  return $rc
 }
 
 alias dotfiles-update='dotfiles update'

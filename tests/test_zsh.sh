@@ -78,6 +78,7 @@ case "$1" in
     echo "$1 tty=$t" >> "$FAKE_LOG"
     [ -z "${FAKE_ADD_MODULE:-}" ] || echo omz:docker >> "$XDG_CONFIG_HOME/dotfiles/modules.enabled" ;;
 esac
+[ "$1" = modules ] && exit "${FAKE_MODULES_RC:-0}"
 exit 0
 EOF
 chmod +x "$FD/bin/dotfiles"
@@ -184,6 +185,15 @@ test_wrapper_reloads_after_modules_change() {
   assert_contains "$out" "after" "no reload when modules.enabled is unchanged"
   out=$(FAKE_ADD_MODULE=1 DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles modules; echo after' </dev/null 2>&1)
   assert_not_contains "$out" "after" "exec zsh when modules.enabled changed"
+}
+
+test_wrapper_reloads_even_when_modules_installs_fail() {
+  printf '%s\n' omz:git > "$CFG/modules.enabled"
+  local out
+  out=$(FAKE_MODULES_RC=1 FAKE_ADD_MODULE=1 DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles modules; echo after' </dev/null 2>&1)
+  assert_not_contains "$out" "after" "exec zsh when modules.enabled changed despite a failed install"
+  out=$(FAKE_MODULES_RC=1 DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles modules; echo "rc=$?"' </dev/null 2>&1)
+  assert_contains "$out" "rc=1" "failed install status is still returned"
 }
 
 test_wrapper_defined_and_aliases() {
