@@ -1,91 +1,41 @@
-# ==============================================================================
-# Powerlevel10k — instant prompt (must stay at top)
-# ==============================================================================
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+# Paths (same defaults as lib/common.sh)
+DF_DIR=${DOTFILES_DIR:-$HOME/.dotfiles}
+DF_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles
+DF_TOKENS=${DOTFILES_TOKENS_FILE:-$HOME/.dotfiles-tokens}
+
+# What to load comes from the enabled modules (see `dotfiles modules`)
+source "$DF_DIR/zsh/loader.zsh"
+_df_load_plan
+
+# Powerlevel10k instant prompt (must stay near the top, only with the p10k module)
+if [[ -n $_df_theme && -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-# ==============================================================================
 # Oh My Zsh
-# ==============================================================================
-export ZSH="$HOME/.oh-my-zsh"
-ZSH_THEME="powerlevel10k/powerlevel10k"
-
-plugins=(
-  git
-  urltools
-  bgnotify
-  zsh-autosuggestions
-  zsh-syntax-highlighting
-  zsh-history-enquirer
-)
-
+export ZSH="${ZSH:-$HOME/.oh-my-zsh}"
+ZSH_THEME=$_df_theme
 source "$ZSH/oh-my-zsh.sh"
 
-# ==============================================================================
-# PATH
-# ==============================================================================
-export PATH="$HOME/.lando/bin:$PATH"
-export PATH="$HOME/bin:$HOME/.local/bin:$PATH"
-
-# ==============================================================================
-# Environment
-# ==============================================================================
+# PATH and environment
+export PATH="$DF_DIR/bin:$HOME/bin:$HOME/.local/bin:$PATH"
 export LESS='-R -F -X'
 export LESSCHARSET='utf-8'
 export HOMEBREW_NO_AUTO_UPDATE=true
-export MANTIS_TOKEN="PYBsk6NwysCpdAvJcajqUcpsVUs0wMbz"
 
+# Tokens live outside the repo (dotfiles var ...)
+[[ -f $DF_TOKENS ]] && source "$DF_TOKENS"
 
-# ==============================================================================
-# Shell config
-# ==============================================================================
-source "$HOME/.dotfiles/aliases/system.zsh"
-source "$HOME/.dotfiles/aliases/git.zsh"
-source "$HOME/.dotfiles/aliases/macos.zsh"   # guarded internally
-source "$HOME/.dotfiles/aliases/linux.zsh"   # guarded internally
+# Enabled alias/function modules, then the dotfiles wrapper
+for _df_f in $_df_sources; do [[ -f $DF_DIR/$_df_f ]] && source "$DF_DIR/$_df_f"; done
+source "$DF_DIR/ext/dotfiles.zsh"
+[[ -f $DF_DIR/ssh/aliases.zsh ]] && source "$DF_DIR/ssh/aliases.zsh"
 
-source "$HOME/.dotfiles/functions/git.zsh"
-source "$HOME/.dotfiles/functions/lc-release.zsh"
-source "$HOME/.dotfiles/functions/files.zsh"
-source "$HOME/.dotfiles/functions/network.zsh"
-source "$HOME/.dotfiles/functions/utils.zsh"
+# Tool init, in manifest order (fzf before atuin so atuin owns Ctrl-R)
+for _df_f in $_df_inits; do source "$_df_f"; done
+unset _df_f
 
-source "$HOME/.dotfiles/ext/smart-commit.zsh"
-source "$HOME/.dotfiles/ext/dotfiles.zsh"
+[[ -n $_df_theme && -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
 
-[[ -f "$HOME/.dotfiles/ssh/aliases.zsh" ]] && source "$HOME/.dotfiles/ssh/aliases.zsh"
-
-# ==============================================================================
-# Tools init (order matters)
-# ==============================================================================
-eval "$(zoxide init zsh)"
-
-# fzf --zsh existe depuis 0.48 — fallback pour les distros avec une version antérieure
-if fzf --zsh &>/dev/null 2>&1; then
-  eval "$(fzf --zsh)"
-elif [[ -f /usr/share/doc/fzf/examples/key-bindings.zsh ]]; then
-  source /usr/share/doc/fzf/examples/key-bindings.zsh
-  [[ -f /usr/share/doc/fzf/examples/completion.zsh ]] && source /usr/share/doc/fzf/examples/completion.zsh
-elif [[ -f ~/.fzf.zsh ]]; then
-  source ~/.fzf.zsh
-fi
-
-eval "$(thefuck --alias)"
-
-# ==============================================================================
-# Welcome
-# ==============================================================================
-_dotfiles_welcome() {
-  local cols="${COLUMNS:-80}"
-  local pad=$(( cols / 4 ))
-  fortune ~/.local/share/fortunes-kaamelott/fortunes-kaamelott 2>/dev/null \
-    | ponysay 2>/dev/null \
-    | sed "s/^/$(printf '%*s' "$pad" '')/"
-}
-_dotfiles_welcome
-
-
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
-[ -f ~/.config/clara/mantis.env ] && source ~/.config/clara/mantis.env
+# Machine-specific overrides, always last
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local

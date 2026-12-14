@@ -27,7 +27,70 @@ Usage : dotfiles <commande> [arguments]
   check                   vérifie l'installation
   help                    affiche cette aide
 USAGE
+  # Raccourcis shell disponibles une fois les dotfiles chargés (anciennement dotfiles-help).
+  cat <<'SHORTCUTS'
+
+  🌿 git functions
+  ─────────────────────────────────────────────────────────
+  git-nb <branch>                   Create and push new branch
+  git-eb <branch>                   Checkout remote branch locally
+  git-rmc <branch> <commit>         Remove a pushed commit
+  git-cleaner                       Delete merged local branches
+  git-merged <commit>               Check which branches contain a commit
+  mdiff <branch> [file] [opts]      Diff branch vs master
+  compare <branch>                  Stat diff branch vs master
+  up                                git pull all repos recursively
+  lc-release <target>               Changelog from master to branch
+  lc-release <source> <dest>        Changelog between two refs
+  smart-commit [-s] [context]       AI-powered atomic commits
+
+  🌿 git aliases
+  ─────────────────────────────────────────────────────────
+  st / gut / got                    git status / typo guards
+  gd                                git diff
+  lc1 / lc2 / lc3                   Git log formats (compact/body/files)
+  git lc / lc1 / lc2               Git log formats (via .gitconfig)
+  git lg / lg1                      Git log graph
+  git sl / sa / ss                  Stash list / apply / save
+  git r / r1 / r2                   Reset / reset HEAD^ / HEAD^^
+  git search <keyword>              Search through all commits
+
+  📁 files
+  ─────────────────────────────────────────────────────────
+  extract <file>                    Extract any archive format
+  copyfile <file>                   Copy file contents to clipboard
+  zero-byte <dir>                   Find all empty files in directory
+
+  🌐 network
+  ─────────────────────────────────────────────────────────
+  ssl <domain>                      Show full SSL certificate details
+  ssl-test <domain>                 Show SSL certificate validity dates
+  isdown <url>                      Check if URL responds (HEAD request)
+
+  🔧 utils
+  ─────────────────────────────────────────────────────────
+  genpwd <length>                   Generate random alphanumeric password
+  grh <pattern>                     Recursive grep from current directory
+  giveme [user:group]               Recursively chown current directory
+  say <text>                        Text-to-speech (macOS/Linux)
+
+  🖥️  system aliases
+  ─────────────────────────────────────────────────────────
+  r / reload                        Reload ~/.zshrc
+  c                                 clear
+  cat                               bat --style=plain
+  ls / ll / la                      eza with icons and git status
+  .. / ... / ....                   Navigate up directories
+  www                               cd ~/Projects
+  please                            sudo
+  ping                              ping -c 5
+  header / headerc                  curl -I / curl -I --compress
+SHORTCUTS
 }
+
+# Internal commands, implemented in a later task: no-op stubs so the zsh wrapper can call them.
+df_cmd__check_bg() { return 0; }
+df_cmd__first_prompt() { return 0; }
 
 cmd=${1:-help}
 [ $# -gt 0 ] && shift
