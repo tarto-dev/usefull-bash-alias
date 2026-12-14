@@ -59,9 +59,131 @@ test_interactive_without_zle_is_silent() {
   mkdir -p "$bin"
   printf '#!/bin/sh\necho "bindkey \"^R\" foo; setopt zle"\n' > "$bin/fzf"
   cp "$bin/fzf" "$bin/atuin"; chmod +x "$bin/fzf" "$bin/atuin"
-  printf '%s\n' omz:git tool:fzf tool:atuin > "$CFG/modules.enabled"
+  printf '#!/bin/sh\necho WELCOME-BANNER\n' > "$bin/fortune"; printf '#!/bin/sh\ncat\n' > "$bin/ponysay"
+  chmod +x "$bin/fortune" "$bin/ponysay"
+  printf '%s\n' omz:git tool:fzf tool:atuin script:welcome > "$CFG/modules.enabled"
   out=$(PATH="$bin:$PATH" zsh -i -c 'echo ok' </dev/null 2>&1)
-  assert_eq ok "$out" "no zle noise in zsh -i -c"
+  assert_eq ok "$out" "no zle noise nor banner in zsh -i -c"
+}
+
+# Fake repo: real zsh files, a bin/dotfiles that only logs (and can enable a module).
+FD="$TMP/fakedf"
+mkdir -p "$FD/bin"
+for f in zsh ext aliases functions modules.conf; do ln -s "$ROOT/$f" "$FD/$f"; done
+cat > "$FD/bin/dotfiles" <<'EOF'
+#!/bin/sh
+case "$1" in
+  _first-prompt|modules)
+    t=no; [ -t 0 ] && [ -t 1 ] && t=yes
+    echo "$1 tty=$t" >> "$FAKE_LOG"
+    [ -z "${FAKE_ADD_MODULE:-}" ] || echo omz:docker >> "$XDG_CONFIG_HOME/dotfiles/modules.enabled" ;;
+esac
+exit 0
+EOF
+chmod +x "$FD/bin/dotfiles"
+export FAKE_LOG="$TMP/fake.log" TMP
+
+# ZDOTDIR whose .zshrc optionally fakes p10k instant prompt (fds parked in __p9k_fd_N, restored by
+# a sched +0 queued from the first precmd, as p10k does), then sources the real ~/.zshrc.
+ZD="$TMP/zd"; mkdir -p "$ZD"
+cat > "$ZD/.zshrc" <<'EOF'
+if [[ -n $SIM_P10K ]]; then
+  exec {__p9k_fd_0}<&0 {__p9k_fd_1}>&1 {__p9k_fd_2}>&2 0</dev/null 1>$TMP/ip.out 2>&1
+  typeset -gi __p9k_instant_prompt_active=1
+  _sim_cleanup() {
+    unset __p9k_instant_prompt_active
+    exec 0<&$__p9k_fd_0 1>&$__p9k_fd_1 2>&$__p9k_fd_2 {__p9k_fd_0}>&- {__p9k_fd_1}>&- {__p9k_fd_2}>&-
+    unset __p9k_fd_0 __p9k_fd_1 __p9k_fd_2
+    command cat $TMP/ip.out
+  }
+  _sim_precmd_first() { zmodload zsh/sched; sched +0 _sim_cleanup; precmd_functions=(${precmd_functions:#_sim_precmd_first}); }
+  precmd_functions=(_sim_precmd_first)
+fi
+source $HOME/.zshrc
+print -r -- "fzf=${DF_FZF_LOADED:-} atuin=${DF_ATUIN_LOADED:-}" > $TMP/loaded
+PS1='DFPROMPT> '
+EOF
+
+# zsh_pty: interactive zsh (ZDOTDIR=$ZD) in a pty; wait for the prompt, let hooks run, exit.
+# Transcript in $TMP/pty.out.
+zsh_pty() {
+  ZDOTDIR="$ZD" TMP="$TMP" python3 - <<'PY'
+import os, pty, time, select
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp('zsh', ['zsh', '-i'])
+out = b''
+def pump(until, timeout):
+    global out
+    end = time.time() + timeout
+    while time.time() < end and until not in out:
+        r, _, _ = select.select([fd], [], [], 0.1)
+        if r:
+            try:
+                d = os.read(fd, 4096)
+            except OSError:
+                return
+            if not d: return
+            out += d
+pump(b'DFPROMPT>', 10)
+pump(b'\0never', 1)
+try:
+    os.write(fd, b'exit\r')
+except OSError:
+    pass
+end = time.time() + 5
+while time.time() < end and os.waitpid(pid, os.WNOHANG) == (0, 0):
+    pump(b'\0never', 0.2)
+open(os.environ['TMP'] + '/pty.out', 'wb').write(out)
+PY
+}
+
+pty_setup() { # fake fzf/atuin/fortune/ponysay on PATH, all four modules on
+  local bin="$TMP/ptybin"
+  rm -rf "$bin"; mkdir -p "$bin"
+  printf '#!/bin/sh\necho "typeset -g DF_FZF_LOADED=1"\n' > "$bin/fzf"
+  printf '#!/bin/sh\necho "typeset -g DF_ATUIN_LOADED=1"\n' > "$bin/atuin"
+  printf '#!/bin/sh\necho WELCOME-BANNER\n' > "$bin/fortune"; printf '#!/bin/sh\ncat\n' > "$bin/ponysay"
+  chmod +x "$bin"/*
+  printf '%s\n' omz:git tool:fzf tool:atuin script:welcome > "$CFG/modules.enabled"
+  : > "$FAKE_LOG"; rm -f "$TMP/loaded" "$TMP/pty.out"
+  PTY_PATH="$bin:$PATH"
+}
+
+test_instant_prompt_loads_tools_and_runs_first_prompt() {
+  command -v python3 >/dev/null 2>&1 || { echo "SKIP: test_instant_prompt_loads_tools_and_runs_first_prompt (python3 missing)"; return 0; }
+  local sim
+  for sim in '' 1; do
+    pty_setup
+    SIM_P10K=$sim DOTFILES_DIR="$FD" PATH="$PTY_PATH" zsh_pty
+    assert_eq "fzf=1 atuin=1" "$(cat "$TMP/loaded" 2>/dev/null)" "fzf and atuin loaded (instant prompt: ${sim:-no})"
+    assert_eq "_first-prompt tty=yes" "$(cat "$FAKE_LOG")" "_first-prompt run once on the tty (instant prompt: ${sim:-no})"
+    assert_contains "$(cat "$TMP/pty.out")" "WELCOME-BANNER" "welcome shown (instant prompt: ${sim:-no})"
+    assert_not_contains "$(cat "$TMP/pty.out")" "nouveau terminal" "no reload hint when modules unchanged"
+  done
+}
+
+test_first_prompt_hints_new_terminal_when_modules_change() {
+  command -v python3 >/dev/null 2>&1 || { echo "SKIP: test_first_prompt_hints_new_terminal_when_modules_change (python3 missing)"; return 0; }
+  pty_setup
+  FAKE_ADD_MODULE=1 SIM_P10K=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" zsh_pty
+  assert_contains "$(cat "$TMP/pty.out")" "Ouvrez un nouveau terminal pour charger les nouveaux modules." "reload hint"
+}
+
+test_first_prompt_hook_silent_without_tty() {
+  pty_setup
+  local out; out=$(SIM_P10K=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" ZDOTDIR="$ZD" zsh -i -c 'echo ok' </dev/null 2>&1)
+  assert_eq "" "$(cat "$FAKE_LOG")" "no _first-prompt without a tty"
+  assert_eq "fzf= atuin=" "$(cat "$TMP/loaded")" "no zle tools without a tty"
+}
+
+test_wrapper_reloads_after_modules_change() {
+  printf '%s\n' omz:git > "$CFG/modules.enabled"
+  local out
+  out=$(DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles modules; echo after' </dev/null 2>&1)
+  assert_contains "$out" "after" "no reload when modules.enabled is unchanged"
+  out=$(FAKE_ADD_MODULE=1 DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles modules; echo after' </dev/null 2>&1)
+  assert_not_contains "$out" "after" "exec zsh when modules.enabled changed"
 }
 
 test_wrapper_defined_and_aliases() {

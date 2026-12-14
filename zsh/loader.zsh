@@ -3,6 +3,14 @@
 typeset -ga plugins _df_sources _df_inits
 typeset -g _df_theme
 
+# _df_real_tty FD (0 or 1): FD is a terminal, also while p10k instant prompt has parked the real
+# fds in __p9k_fd_0/__p9k_fd_1 (it points 0 at /dev/null and 1 at a file until the first prompt).
+_df_real_tty() {
+  [[ -t $1 ]] && return 0
+  local saved=__p9k_fd_$1
+  [[ -n ${(P)saved} && -t ${(P)saved} ]]
+}
+
 _df_load_plan() {
   local file=$DF_CONFIG/modules.enabled id type target rest
   local -A enabled

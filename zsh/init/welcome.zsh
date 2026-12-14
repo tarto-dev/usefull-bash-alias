@@ -5,4 +5,4 @@ _dotfiles_welcome() {
     | ponysay 2>/dev/null \
     | sed "s/^/$(printf '%*s' "$pad" '')/"
 }
-[[ -o interactive ]] && _dotfiles_welcome
+[[ -o interactive ]] && _df_real_tty 0 && _df_real_tty 1 && _dotfiles_welcome

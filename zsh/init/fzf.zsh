@@ -1,5 +1,5 @@
 # Key bindings need a usable zle: -o zle alone stays true in `zsh -i -c` without a tty.
-[[ -o zle && -t 0 ]] || return 0
+[[ -o zle ]] && _df_real_tty 0 || return 0
 # fzf --zsh exists since 0.48; fall back for older distro packages.
 if fzf --zsh &>/dev/null; then
   eval "$(fzf --zsh)"
