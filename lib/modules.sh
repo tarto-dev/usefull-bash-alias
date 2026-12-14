@@ -146,7 +146,7 @@ _df_target_key() {
 }
 
 _df_install_tool() { # ID: 0 ok/skipped, 1 failed
-  local id=$1 name=${1#*:} target mgr pkg hint
+  local id=$1 name=${1#*:} target mgr pkg hint b
   command -v "$name" >/dev/null 2>&1 && return 0
   target=$(df_module_field "$id" target)
   mgr=$(df_pkg_manager)
@@ -155,6 +155,14 @@ _df_install_tool() { # ID: 0 ok/skipped, 1 failed
     df_info "Installation de $name..."
     df_pkg_install $pkg
     return $?
+  fi
+  # Installed but not in PATH (shell opened before brew shellenv was added): say so, not "no package".
+  if [ "$mgr" != brew ] && _df_target_key "$target" brew >/dev/null; then
+    for b in ${DF_BREW_CANDIDATES:-/home/linuxbrew/.linuxbrew/bin/brew $HOME/.linuxbrew/bin/brew /opt/homebrew/bin/brew /usr/local/bin/brew}; do
+      [ -x "$b" ] || continue
+      df_warn "$name : brew est installé mais pas chargé dans ce shell ($b). Lancez « exec zsh » puis réessayez (sinon ajoutez eval \"\$($b shellenv)\" à ~/.zshrc.local)."
+      return 0
+    done
   fi
   df_warn "$name : pas de paquet pour ce système${hint:+, installation manuelle : $hint}"
   return 0
