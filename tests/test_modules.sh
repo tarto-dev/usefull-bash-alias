@@ -96,23 +96,47 @@ test_select_all_removes_unchosen() {
   assert_contains "$en" "omz:git" "default added"
 }
 
-test_select_fzf_args() {
+# Real fzf in a pty: press Enter (after DF_FZF_EXTRA bindings), results land in $OUT.
+fzf_pty() { # EXTRA_BINDS
+  DF_FZF_EXTRA=$1 ROOT=$ROOT python3 - <<'PY'
+import os, pty, time, select
+script = '. "$ROOT/lib/common.sh"; . "$ROOT/lib/modules.sh"; printf "a\\tA\\nb\\tB\\nc\\tC\\nd\\tD\\ne\\tE\\nf\\tF\\n" | _df_fzf_select 3 > "$OUT"'
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp('bash', ['bash', '-c', script])
+time.sleep(1.5); os.write(fd, b'\r')
+end = time.time() + 5
+while time.time() < end:
+    r, _, _ = select.select([fd], [], [], 0.2)
+    if r:
+        try:
+            if not os.read(fd, 4096): break
+        except OSError: break
+os.waitpid(pid, 0)
+PY
+}
+
+test_select_fzf_real() {
+  if ! command -v fzf >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+    echo "SKIP: test_select_fzf_real (fzf or python3 missing)"; return 0
+  fi
+  if ! _df_fzf_ok; then echo "SKIP: test_select_fzf_real (fzf < 0.45)"; return 0; fi
+  export OUT="$TMP/fzf.out"
+  : > "$OUT"; fzf_pty ""
+  assert_eq "a b c" "$(cut -f1 "$OUT" | tr '\n' ' ' | sed 's/ $//')" "preselected defaults come back"
+  : > "$OUT"; fzf_pty "+deselect-all"
+  assert_eq "" "$(cat "$OUT")" "nothing selected + Enter returns nothing"
+}
+
+test_select_fzf_old_version_falls_back() {
   reset_state
-  mkdir -p "$TMP/fzfbin"
-  cat > "$TMP/fzfbin/fzf" <<FZF
-#!/bin/sh
-echo "\$*" > "$TMP/fzf.args"
-cat > "$TMP/fzf.in"
-head -n 1 "$TMP/fzf.in"
-FZF
-  chmod +x "$TMP/fzfbin/fzf"
+  mkdir -p "$TMP/oldfzf"
+  printf '#!/bin/sh\n[ "$1" = --version ] && { echo "0.35.0 (old)"; exit 0; }\necho called >> "%s/old.log"\n' "$TMP" > "$TMP/oldfzf/fzf"
+  chmod +x "$TMP/oldfzf/fzf"; rm -f "$TMP/old.log"
   df_is_tty() { return 0; }
-  PATH="$TMP/fzfbin:$PATH" df_modules_select --new >/dev/null 2>&1
+  PATH="$TMP/oldfzf:$PATH" df_modules_select --new >/dev/null 2>&1 </dev/null
   unset -f df_is_tty; . "$ROOT/lib/common.sh"
-  assert_contains "$(cat "$TMP/fzf.args")" "--multi" "fzf multi"
-  assert_contains "$(cat "$TMP/fzf.args")" "load:" "preselect binding"
-  assert_eq omz:git "$(cut -f1 "$TMP/fzf.in" | head -n1)" "defaults first"
-  assert_eq omz:git "$(cat "$DF_CONFIG/modules.enabled")" "only the chosen id enabled"
+  assert_eq no "$([ -e "$TMP/old.log" ] && echo yes || echo no)" "old fzf never used for selection"
 }
 
 # Fake package managers recording calls; brew fails for 'thefuck'.
