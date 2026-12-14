@@ -181,6 +181,18 @@ test_failed_update_rolls_back() {
   assert_contains "$out" "Retour à" "rollback announced"
 }
 
+test_failed_merge_does_not_roll_back() {
+  fresh; publish v1.1.0
+  # Another terminal completes the same update while our own merge fails (index.lock...).
+  mkdir -p "$TMP/racebin"
+  printf '#!/bin/sh\ncase " $* " in *" merge "*) "%s" "$@"; exit 128 ;; esac\nexec "%s" "$@"\n' \
+    "$TMP/bin/git" "$TMP/bin/git" > "$TMP/racebin/git"; chmod +x "$TMP/racebin/git"
+  local out rc; out=$(PATH="$TMP/racebin:$PATH" "$DF" update --yes 2>&1); rc=$?
+  assert_eq 1 "$rc" "exit 1"
+  assert_eq "$(sha "$U" v1.1.0)" "$(g rev-parse HEAD)" "the other terminal's update is kept"
+  assert_not_contains "$out" "Retour à" "no rollback after a failed merge"
+}
+
 test_rollback_restores() {
   fresh; publish v1.1.0 "omz:testmod|omz|testmod|on|all|Module de test"
   local en kn tk; en=$(cat "$DF_CONFIG/modules.enabled"); kn=$(cat "$DF_CONFIG/modules.known"); tk=$(cat "$DF_TOKENS")

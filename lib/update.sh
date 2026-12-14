@@ -225,14 +225,15 @@ df_cmd__post_update() {
 }
 
 # _df_apply_update TAG: merge, then the follow-up steps in a fresh process from the new code.
+# 2 = the merge itself failed: HEAD was not moved by us, so there is nothing to roll back.
 _df_apply_update() {
-  _df_git merge --ff-only --quiet "refs/tags/$1" || return 1
+  _df_git merge --ff-only --quiet "refs/tags/$1" || return 2
   if [ -n "${DOTFILES_TEST_FAIL_AFTER_MERGE:-}" ]; then df_err "Échec simulé après le merge (DOTFILES_TEST_FAIL_AFTER_MERGE)."; return 1; fi
   "$DF_DIR/bin/dotfiles" _post-update
 }
 
 df_cmd_update() {
-  local yes= tag bk
+  local yes= tag bk rc
   case "${1:-}" in
     '') ;; --yes|-y) yes=1 ;;
     *) df_err "Option inconnue : $1. Usage : dotfiles update [--yes]"; exit 2 ;;
@@ -249,7 +250,12 @@ df_cmd_update() {
     df_confirm "Mettre à jour vers $tag ?" n || { df_info "Annulé, rien n'a été modifié."; exit 0; }
   fi
   bk=$(df_backup) || { df_err "Sauvegarde impossible dans $(_df_backups_dir) : mise à jour annulée, rien n'a été modifié."; exit 1; }
-  if ! _df_apply_update "$tag"; then
+  _df_apply_update "$tag"; rc=$?
+  if [ "$rc" -eq 2 ]; then
+    # Rolling back here could undo an update another terminal just made (index.lock race).
+    df_err "git merge vers $tag a échoué (voir le message ci-dessus) : rien n'a été modifié. Relancez « dotfiles update »."
+    exit 1
+  elif [ "$rc" -ne 0 ]; then
     df_err "Échec de la mise à jour vers $tag : retour automatique à l'état précédent."
     ( df_cmd_rollback "$bk" ) || df_err "Le retour automatique a échoué : lancez « dotfiles rollback $bk »."
     exit 1
