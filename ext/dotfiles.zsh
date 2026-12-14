@@ -48,7 +48,16 @@ _df_first_prompt() {
 }
 
 if [[ -o interactive ]]; then
-  autoload -Uz add-zle-hook-widget
-  add-zle-hook-widget line-init _df_first_prompt
+  if [[ -o zle ]]; then
+    autoload -Uz add-zle-hook-widget
+    add-zle-hook-widget line-init _df_first_prompt
+  else
+    # No zle (unsetopt zle, Emacs M-x shell): no line-init, so fall back to a one-shot precmd.
+    _df_first_prompt_precmd() {
+      precmd_functions=(${precmd_functions:#_df_first_prompt_precmd})
+      _df_real_tty 0 && _df_real_tty 1 && "$DF_DIR/bin/dotfiles" _first-prompt
+    }
+    precmd_functions+=(_df_first_prompt_precmd)
+  fi
   "$DF_DIR/bin/dotfiles" _check-bg >/dev/null 2>&1 &!
 fi
