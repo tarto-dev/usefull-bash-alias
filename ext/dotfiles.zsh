@@ -34,6 +34,7 @@ _df_first_prompt() {
   add-zle-hook-widget -d line-init _df_first_prompt
   { : </dev/tty >/dev/tty } 2>/dev/null || return 0
   zle -I
+  local REPLY
   _df_first_prompt_run
   [[ $REPLY == update ]] && exec zsh </dev/tty >/dev/tty 2>&1
   [[ $REPLY == modules ]] && print -r -- "Ouvrez un nouveau terminal pour charger les nouveaux modules." >/dev/tty
@@ -65,6 +66,7 @@ if [[ -o interactive ]]; then
     _df_first_prompt_precmd() {
       precmd_functions=(${precmd_functions:#_df_first_prompt_precmd})
       { : </dev/tty >/dev/tty } 2>/dev/null || return 0
+      local REPLY
       _df_first_prompt_run
       case $REPLY in
         update) print -r -- "Ouvrez un nouveau terminal pour charger la mise à jour." >/dev/tty ;;
