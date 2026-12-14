@@ -202,6 +202,12 @@ test_first_prompt_runs_once_without_zle() {
   pty_setup
   SIM_NOZLE=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" zsh_pty
   assert_eq "_first-prompt tty=yes" "$(cat "$FAKE_LOG")" "_first-prompt run once on the tty without zle"
+  pty_setup
+  FAKE_ADD_MODULE=1 SIM_NOZLE=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" zsh_pty
+  assert_contains "$(cat "$TMP/pty.out")" "Ouvrez un nouveau terminal pour charger les nouveaux modules." "reload hint without zle"
+  pty_setup
+  SIM_P10K=1 SIM_NOZLE=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" zsh_pty
+  assert_eq "_first-prompt tty=yes" "$(cat "$FAKE_LOG")" "_first-prompt gets the real tty under p10k without zle"
   local out; out=$(SIM_NOZLE=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" ZDOTDIR="$ZD" zsh -i -c 'echo ok' </dev/null 2>&1)
   assert_eq ok "$out" "zsh -i -c stays silent without zle"
 }

@@ -33,18 +33,26 @@ alias dotfiles-help='dotfiles help'
 _df_first_prompt() {
   add-zle-hook-widget -d line-init _df_first_prompt
   { : </dev/tty >/dev/tty } 2>/dev/null || return 0
+  zle -I
+  _df_first_prompt_run
+  [[ $REPLY == update ]] && exec zsh </dev/tty >/dev/tty 2>&1
+  [[ $REPLY == modules ]] && print -r -- "Ouvrez un nouveau terminal pour charger les nouveaux modules." >/dev/tty
+  zle reset-prompt
+  return 0
+}
+
+# _df_first_prompt_run: runs _first-prompt on the terminal; REPLY = update, modules or empty.
+_df_first_prompt_run() {
   local before enabled
   before=$(git -C "$DF_DIR" rev-parse HEAD 2>/dev/null)
   enabled=$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)
-  zle -I
   "$DF_DIR/bin/dotfiles" _first-prompt </dev/tty >/dev/tty 2>&1
+  REPLY=
   if [[ -n $before && $before != $(git -C "$DF_DIR" rev-parse HEAD 2>/dev/null) ]]; then
-    exec zsh </dev/tty >/dev/tty 2>&1
+    REPLY=update
+  elif [[ $enabled != "$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)" ]]; then
+    REPLY=modules
   fi
-  [[ $enabled == "$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)" ]] \
-    || print -r -- "Ouvrez un nouveau terminal pour charger les nouveaux modules." >/dev/tty
-  zle reset-prompt
-  return 0
 }
 
 if [[ -o interactive ]]; then
@@ -53,9 +61,16 @@ if [[ -o interactive ]]; then
     add-zle-hook-widget line-init _df_first_prompt
   else
     # No zle (unsetopt zle, Emacs M-x shell): no line-init, so fall back to a one-shot precmd.
+    # Same terminal handling as the widget (p10k may park the real fds); no exec, just a hint.
     _df_first_prompt_precmd() {
       precmd_functions=(${precmd_functions:#_df_first_prompt_precmd})
-      _df_real_tty 0 && _df_real_tty 1 && "$DF_DIR/bin/dotfiles" _first-prompt
+      { : </dev/tty >/dev/tty } 2>/dev/null || return 0
+      _df_first_prompt_run
+      case $REPLY in
+        update) print -r -- "Ouvrez un nouveau terminal pour charger la mise à jour." >/dev/tty ;;
+        modules) print -r -- "Ouvrez un nouveau terminal pour charger les nouveaux modules." >/dev/tty ;;
+      esac
+      return 0
     }
     precmd_functions+=(_df_first_prompt_precmd)
   fi
