@@ -89,13 +89,13 @@ Le retour est refusé si des commits locaux seraient perdus ou si l'arbre n'est 
 dotfiles uninstall
 ```
 
-La commande résume ce qu'elle va faire et demande une confirmation (non par défaut). Sans terminal, elle refuse et ne touche à rien (`DOTFILES_ASSUME=yes` pour confirmer sans question).
+La commande résume ce qu'elle va faire et demande une confirmation (non par défaut). Sans terminal, elle refuse et ne touche à rien (`DOTFILES_ASSUME=yes` pour confirmer sans question). Attention : une variable `DOTFILES_ASSUME=yes` exportée dans votre shell répond oui à toutes les questions, suppression de `~/.dotfiles` comprise.
 
-Elle supprime `~/.zshrc` et `~/.gitconfig` seulement s'ils sont des liens vers `~/.dotfiles` : tout autre fichier est laissé en place et signalé. Pour chaque lien supprimé, votre ancien fichier est restauré depuis la sauvegarde `~/.dotfiles_backup_<date>` la plus récente, sinon depuis le `*.bak-<date>` le plus récent. `~/.bashrc`, `~/.bash_profile`, `~/.bash_aliases` et `~/.bash_functions` sont aussi restaurés depuis cette sauvegarde s'ils sont absents. Un fichier existant n'est jamais écrasé.
+Elle supprime `~/.zshrc` et `~/.gitconfig` seulement s'ils sont des liens vers `~/.dotfiles` : tout autre fichier est laissé en place et signalé. Pour chaque lien supprimé, votre ancien fichier est recopié depuis la sauvegarde `~/.dotfiles_backup_<date>` la plus récente qui le contient, sinon depuis le `*.bak-<date>` le plus récent. Les sauvegardes restent en place. `~/.bashrc`, `~/.bash_profile`, `~/.bash_aliases` et `~/.bash_functions` sont aussi restaurés depuis cette sauvegarde s'ils sont absents. Un fichier existant n'est jamais écrasé.
 
-Une seconde question (non par défaut) propose de supprimer `~/.dotfiles`, `~/.config/dotfiles` et `~/.local/state/dotfiles` (qui contient les sauvegardes des mises à jour).
+Une seconde question (non par défaut) propose de supprimer `~/.dotfiles`, `~/.config/dotfiles` et `~/.local/state/dotfiles` (qui contient les sauvegardes des mises à jour). Avant cette question, la commande signale ce qui serait perdu : modifications non commitées, commits non poussés, stash et fichiers non versionnés. Vos alias SSH (`ssh/aliases.zsh`) sont d'abord copiés vers `~/.dotfiles-ssh-aliases.zsh`, sans jamais écraser un fichier existant. Rien n'est supprimé si votre fichier de tokens ou vos fichiers `.local` se trouvent dans l'un de ces dossiers.
 
-Restent en place, listés à la fin pour que vous les supprimiez à la main : `~/.dotfiles-tokens`, `~/.zshrc.local`, `~/.gitconfig.local` et les dossiers `~/.dotfiles_backup_*`. Le shell de connexion n'est pas modifié : pour revenir à bash, lancez `chsh -s /bin/bash`. Ouvrez ensuite un nouveau terminal. Sans `~/.zshrc`, zsh lance son assistant de première configuration.
+Restent en place, listés à la fin pour que vous les supprimiez à la main : `~/.dotfiles-tokens`, `~/.zshrc.local`, `~/.gitconfig.local`, `~/.dotfiles-ssh-aliases.zsh` et les sauvegardes. Le shell de connexion n'est pas modifié : pour revenir à bash, lancez `chsh -s /bin/bash`. Ouvrez ensuite un nouveau terminal. Sans `~/.zshrc`, zsh lance son assistant de première configuration.
 
 ## Publier une release (mainteneur)
 
