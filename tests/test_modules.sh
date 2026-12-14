@@ -17,6 +17,16 @@ export ZSH_CUSTOM="$TMP/omz-custom"
 reset_state() { rm -rf "$DF_CONFIG"; mkdir -p "$DF_CONFIG"; }
 has_line() { printf '%s\n' "$1" | grep -qxF -- "$2"; }
 
+# The host may have the module tools or a package manager installed (hyperfine in /usr/bin, brew in
+# /home/linuxbrew): tests run with $SYS, the system commands minus those, so results don't depend on it.
+SYS="$TMP/sysbin"; mkdir -p "$SYS"
+_skip=" $(grep -o '^tool:[^|]*' "$ROOT/modules.conf" | cut -d: -f2 | tr '\n' ' ') brew apt-get dnf pacman sudo "
+for _f in /usr/bin/* /bin/*; do
+  case "$_skip" in *" ${_f##*/} "*) continue ;; esac
+  [ -e "$SYS/${_f##*/}" ] || ln -s "$_f" "$SYS/${_f##*/}"
+done
+export DF_BREW_CANDIDATES="$TMP/no-brew"
+
 test_manifest_parse() {
   assert_eq tool "$(df_module_field tool:delta type)" "delta type"
   assert_eq off "$(df_module_field tool:delta default)" "delta default"
@@ -257,7 +267,7 @@ fake_env() {
 test_install_failure_continues() {
   fake_env
   local rc out
-  out=$(PATH="$FB:/usr/bin:/bin" df_modules_install tool:thefuck tool:hyperfine tool:lando 2>&1); rc=$?
+  out=$(PATH="$FB:$SYS" df_modules_install tool:thefuck tool:hyperfine tool:lando 2>&1); rc=$?
   assert_eq 1 "$rc" "one failure counted (lando skipped, not failed)"
   assert_contains "$out" "thefuck" "warning names the tool"
   assert_contains "$(cat "$TMP/calls")" "brew install hyperfine" "other install still runs"
@@ -267,13 +277,13 @@ test_install_failure_continues() {
 
 test_install_apt_uses_sudo() {
   fake_env; rm "$FB/brew"
-  PATH="$FB:/usr/bin:/bin" df_modules_install tool:hyperfine >/dev/null 2>&1
+  PATH="$FB:$SYS" df_modules_install tool:hyperfine >/dev/null 2>&1
   assert_contains "$(cat "$TMP/calls")" "apt-get install -y hyperfine" "apt path"
 }
 
 test_install_apt_updates_once_before_first_install() {
   fake_env; rm "$FB/brew"; _DF_APT_UPDATED=
-  PATH="$FB:/usr/bin:/bin" df_modules_install tool:hyperfine tool:fzf tool:zoxide >/dev/null 2>&1
+  PATH="$FB:$SYS" df_modules_install tool:hyperfine tool:fzf tool:zoxide >/dev/null 2>&1
   local calls; calls=$(grep '^apt-get' "$TMP/calls")
   assert_eq 1 "$(printf '%s\n' "$calls" | grep -c 'apt-get update')" "apt-get update exactly once"
   assert_contains "$(printf '%s\n' "$calls" | head -n1)" "apt-get update" "update precedes the first install"
@@ -282,10 +292,10 @@ test_install_apt_updates_once_before_first_install() {
 
 test_install_omz_ext() {
   fake_env
-  PATH="$FB:/usr/bin:/bin" df_modules_install omz-ext:zsh-autosuggestions >/dev/null 2>&1
+  PATH="$FB:$SYS" df_modules_install omz-ext:zsh-autosuggestions >/dev/null 2>&1
   assert_contains "$(cat "$TMP/calls")" "git clone --depth=1 https://github.com/zsh-users/zsh-autosuggestions $ZSH_CUSTOM/plugins/zsh-autosuggestions" "clone"
   mkdir -p "$ZSH_CUSTOM/plugins/zsh-autosuggestions"; : > "$TMP/calls"
-  PATH="$FB:/usr/bin:/bin" df_modules_install omz-ext:zsh-autosuggestions >/dev/null 2>&1
+  PATH="$FB:$SYS" df_modules_install omz-ext:zsh-autosuggestions >/dev/null 2>&1
   assert_eq "" "$(cat "$TMP/calls")" "already present: no clone"
 }
 
@@ -293,7 +303,7 @@ test_check_reports_missing() {
   reset_state
   printf 'tool:hyperfine\nomz:git\n' > "$DF_CONFIG/modules.enabled"
   local out rc
-  out=$(PATH="/usr/bin:/bin" df_cmd_check 2>&1); rc=$?
+  out=$(PATH="$SYS" df_cmd_check 2>&1); rc=$?
   assert_contains "$out" "tool:hyperfine" "missing tool listed"
   assert_not_contains "$out" "omz:git" "omz modules not checked"
   assert_eq 1 "$rc" "non-zero when something is missing"
@@ -304,32 +314,32 @@ test_select_install_retries_enabled_but_missing() {
   reset_state; fake_env
   printf 'tool:xh\n' > "$DF_CONFIG/modules.enabled"
   df_modules_available > "$DF_CONFIG/modules.known"
-  PATH="$FB:/usr/bin:/bin" DOTFILES_ASSUME=defaults df_modules_select_install --all >/dev/null 2>&1
+  PATH="$FB:$SYS" DOTFILES_ASSUME=defaults df_modules_select_install --all >/dev/null 2>&1
   assert_contains "$(cat "$TMP/calls")" "brew install xh" "already-enabled missing tool installed"
 }
 
 test_fix_installs_enabled_but_missing() {
   reset_state; fake_env
   printf 'tool:xh\nomz:git\n' > "$DF_CONFIG/modules.enabled"
-  PATH="$FB:/usr/bin:/bin" df_cmd_fix >/dev/null 2>&1
+  PATH="$FB:$SYS" df_cmd_fix >/dev/null 2>&1
   assert_contains "$(cat "$TMP/calls")" "brew install xh" "fix installs the missing tool"
   : > "$TMP/calls"; mkdir -p "$TMP/has"; printf '#!/bin/sh\n' > "$TMP/has/xh"; chmod +x "$TMP/has/xh"
-  PATH="$TMP/has:$FB:/usr/bin:/bin" df_cmd_fix >/dev/null 2>&1
+  PATH="$TMP/has:$FB:$SYS" df_cmd_fix >/dev/null 2>&1
   assert_eq "" "$(cat "$TMP/calls")" "nothing missing: no install"
 }
 
 test_check_offers_fix() {
   reset_state; fake_env
   printf 'tool:xh\n' > "$DF_CONFIG/modules.enabled"
-  PATH="$FB:/usr/bin:/bin" DOTFILES_ASSUME=no df_cmd_check >/dev/null 2>&1
+  PATH="$FB:$SYS" DOTFILES_ASSUME=no df_cmd_check >/dev/null 2>&1
   assert_eq "" "$(cat "$TMP/calls" 2>/dev/null)" "declined: check installs nothing"
-  PATH="$FB:/usr/bin:/bin" DOTFILES_ASSUME=yes df_cmd_check >/dev/null 2>&1
+  PATH="$FB:$SYS" DOTFILES_ASSUME=yes df_cmd_check >/dev/null 2>&1
   assert_contains "$(cat "$TMP/calls")" "brew install xh" "accepted: check installs"
   # One by one: yes to the summary, then no to hyperfine and yes to xh.
   : > "$TMP/calls"; printf 'tool:xh\ntool:ast-grep\n' > "$DF_CONFIG/modules.enabled"
   local out
   out=$( df_confirm() { echo "Q: $1" >&2; case "$1" in *ast-grep*) return 1 ;; esac; return 0; }
-    PATH="$FB:/usr/bin:/bin" df_cmd_check 2>&1 )
+    PATH="$FB:$SYS" df_cmd_check 2>&1 )
   assert_contains "$out" "2 module(s) manquant(s)" "summary counts missing modules"
   assert_contains "$out" "Q: Installer tool:ast-grep ?" "asks per module"
   assert_contains "$(cat "$TMP/calls")" "brew install xh" "accepted module installed"
@@ -340,11 +350,11 @@ test_install_hints_brew_not_loaded() {
   fake_env; rm "$FB/brew"
   mkdir -p "$TMP/linuxbrew"; printf '#!/bin/sh\n' > "$TMP/linuxbrew/brew"; chmod +x "$TMP/linuxbrew/brew"
   local out
-  out=$(PATH="$FB:/usr/bin:/bin" DF_BREW_CANDIDATES="$TMP/linuxbrew/brew" df_modules_install tool:xh 2>&1)
+  out=$(PATH="$FB:$SYS" DF_BREW_CANDIDATES="$TMP/linuxbrew/brew" df_modules_install tool:xh 2>&1)
   assert_contains "$out" "brew est installé mais pas chargé" "says brew is not loaded"
   assert_contains "$out" "exec zsh" "tells how to reload"
   assert_not_contains "$out" "pas de paquet" "no misleading no-package message"
-  out=$(PATH="$FB:/usr/bin:/bin" DF_BREW_CANDIDATES="$TMP/nowhere/brew" df_modules_install tool:xh 2>&1)
+  out=$(PATH="$FB:$SYS" DF_BREW_CANDIDATES="$TMP/nowhere/brew" df_modules_install tool:xh 2>&1)
   assert_contains "$out" "pas de paquet pour ce système" "no brew at all: unchanged message"
 }
 
