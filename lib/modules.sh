@@ -218,16 +218,30 @@ df_modules_missing() {
 }
 
 df_cmd_check() {
-  local id type hint missing=0
+  local id hint missing n
+  missing=$(df_modules_missing)
   for id in $(df_modules_enabled); do
-    type=$(df_module_field "$id" type)
-    case "$type" in tool|script) ;; *) continue ;; esac
-    if _df_module_installed "$id"; then df_ok "$id installé"
+    case "$(df_module_field "$id" type)" in tool|script|omz-ext) ;; *) continue ;; esac
+    if ! printf '%s\n' "$missing" | grep -qxF -- "$id"; then df_ok "$id installé"
     else
       hint=$(_df_target_key "$(df_module_field "$id" target)" hint)
-      df_warn "$id manquant : lancez « dotfiles modules »${hint:+ ou voir $hint}"
-      missing=$((missing + 1))
+      df_warn "$id manquant${hint:+ (installation manuelle : $hint)}"
     fi
   done
-  [ "$missing" -eq 0 ]
+  [ -z "$missing" ] && return 0
+  n=$(printf '%s\n' "$missing" | wc -l | tr -d ' ')
+  df_confirm "$n module(s) manquant(s) : les installer un par un ?" y || return 1
+  for id in $missing; do df_confirm "Installer $id ?" y && df_modules_install "$id"; done
+  [ -z "$(df_modules_missing)" ]
+}
+
+df_cmd_doctor() { df_cmd_check "$@"; }
+
+# df_cmd_fix: install every enabled module still missing, without asking.
+df_cmd_fix() {
+  local todo
+  todo=$(df_modules_missing)
+  [ -n "$todo" ] || { df_ok "Rien à réparer : tous les modules activés sont installés."; return 0; }
+  # shellcheck disable=SC2086
+  df_modules_install $todo
 }
