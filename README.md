@@ -15,7 +15,7 @@ L'installeur :
 3. déplace vos fichiers existants (`~/.zshrc`, `~/.gitconfig`, `~/.bashrc`...) dans `~/.dotfiles_backup_<date>` ;
 4. lance `dotfiles install` : liens `~/.zshrc` et `~/.gitconfig`, fichiers locaux, fichier de tokens, choix des modules, installation des outils, zsh en shell de connexion (après confirmation).
 
-Ouvrez ensuite un nouveau terminal. Relancer `install.sh` réinstalle sans rien écraser : un vrai fichier à la place d'un lien est sauvegardé en `*.bak-<date>`.
+Ouvrez ensuite un nouveau terminal. Relancer `install.sh` réinstalle sans rien écraser : les fichiers existants sont d'abord déplacés dans `~/.dotfiles_backup_<date>/`. Si vous lancez `dotfiles install` directement, un vrai fichier à la place d'un lien est renommé en `*.bak-<date>`.
 
 ## Commandes
 
@@ -41,7 +41,7 @@ Les anciennes commandes restent disponibles comme alias : `dotfiles-update`, `do
 
 Chaque plugin, alias, fonction ou outil est un module que vous activez à la carte. Le catalogue est dans `modules.conf` (identifiant, type, cible, activé par défaut, système, description). Les modules limités à un système (`macos`, `linux`, `wsl`) ne sont proposés que là.
 
-`dotfiles modules` affiche la liste. Avec fzf 0.45 ou plus récent, c'est une liste à cocher (Tab pour cocher ou décocher, Entrée pour valider, Échap pour annuler). Sinon, une question o/n par module. Les modules par défaut sont préselectionnés.
+`dotfiles modules` affiche la liste. Avec fzf 0.45 ou plus récent, c'est une liste à cocher (Tab pour cocher ou décocher, Entrée pour valider, Échap pour annuler). Sinon, une question o/n par module. Les modules par défaut sont présélectionnés.
 
 Votre choix est stocké dans `~/.config/dotfiles/` (`modules.enabled`, `modules.known`). Quand une release ajoute des modules, ils vous sont proposés une fois, sans toucher à vos choix précédents.
 
@@ -51,7 +51,8 @@ Les secrets vivent dans `~/.dotfiles-tokens` (mode 600, hors dépôt), chargé p
 
 ```bash
 dotfiles var add MANTIS_TOKEN   # saisie masquée, rien dans l'historique
-dotfiles var                    # MANTIS_TOKEN  (36 caractères)
+dotfiles var                    # MANTIS_TOKEN  AbCdE…vWxYz
+                                # HF_TOKEN      (12 caractères)
 ```
 
 Un token d'au moins 24 caractères s'affiche partiellement (5 premiers et 5 derniers), un token plus court affiche seulement sa longueur. `sync` cherche aussi chaque valeur dans le dépôt et son historique : une valeur trouvée est compromise et doit être révoquée.
@@ -102,10 +103,11 @@ WSL est détecté automatiquement. Les modules `linux` s'appliquent (`aliases-li
 ├── lib/                    # Code de la commande (modules, tokens, update...)
 ├── modules.conf            # Catalogue des modules
 ├── tokens.example          # Modèle du fichier de tokens
+├── git/.gitconfig          # Config git (liée vers ~/.gitconfig)
 ├── zsh/.zshrc              # Config zsh (liée vers ~/.zshrc)
 ├── aliases/                # system, git, macos, linux
 ├── functions/              # git, lc-release, files, network, utils
-├── ext/                    # dotfiles.zsh, smart-commit, mantis-release
+├── ext/                    # dotfiles.zsh, smart-commit, mantis-release, release-notes.sh
 └── ssh/aliases.zsh         # Alias SSH locaux (ignoré par git)
 ```
 
