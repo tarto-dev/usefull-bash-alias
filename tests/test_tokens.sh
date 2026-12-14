@@ -29,6 +29,7 @@ test_var_roundtrip_special_chars() {
 test_mask() {
   assert_eq "abcde…vwxyz" "$(df_mask abcdefghijklmnopqrstuvwxyz)" "long mask"
   assert_eq "(5 caractères)" "$(df_mask short)" "short mask"
+  assert_eq "(23 caractères)" "$(df_mask abcdefghijklmnopqrstuvw)" "23 chars fully hidden"
 }
 
 test_add_existing_refused() {

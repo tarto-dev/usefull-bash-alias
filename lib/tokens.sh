@@ -3,7 +3,7 @@
 
 df_mask() {
   local v=$1
-  if [ "${#v}" -ge 16 ]; then printf '%s…%s' "${v:0:5}" "${v: -5}"; else printf '(%d caractères)' "${#v}"; fi
+  if [ "${#v}" -ge 24 ]; then printf '%s…%s' "${v:0:5}" "${v: -5}"; else printf '(%d caractères)' "${#v}"; fi
 }
 
 # df_var_get KEY: print the value (internal use). The file is ours, so sourcing is safe.
