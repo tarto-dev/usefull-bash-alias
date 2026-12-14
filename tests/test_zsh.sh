@@ -88,6 +88,7 @@ export FAKE_LOG="$TMP/fake.log" TMP
 # a sched +0 queued from the first precmd, as p10k does), then sources the real ~/.zshrc.
 ZD="$TMP/zd"; mkdir -p "$ZD"
 cat > "$ZD/.zshrc" <<'EOF'
+[[ -n $SIM_NOZLE ]] && unsetopt zle
 if [[ -n $SIM_P10K ]]; then
   exec {__p9k_fd_0}<&0 {__p9k_fd_1}>&1 {__p9k_fd_2}>&2 0</dev/null 1>$TMP/ip.out 2>&1
   typeset -gi __p9k_instant_prompt_active=1
@@ -194,6 +195,15 @@ test_wrapper_reloads_even_when_modules_installs_fail() {
   assert_not_contains "$out" "after" "exec zsh when modules.enabled changed despite a failed install"
   out=$(FAKE_MODULES_RC=1 DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles modules; echo "rc=$?"' </dev/null 2>&1)
   assert_contains "$out" "rc=1" "failed install status is still returned"
+}
+
+test_first_prompt_runs_once_without_zle() {
+  command -v python3 >/dev/null 2>&1 || { echo "SKIP: test_first_prompt_runs_once_without_zle (python3 missing)"; return 0; }
+  pty_setup
+  SIM_NOZLE=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" zsh_pty
+  assert_eq "_first-prompt tty=yes" "$(cat "$FAKE_LOG")" "_first-prompt run once on the tty without zle"
+  local out; out=$(SIM_NOZLE=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" ZDOTDIR="$ZD" zsh -i -c 'echo ok' </dev/null 2>&1)
+  assert_eq ok "$out" "zsh -i -c stays silent without zle"
 }
 
 test_wrapper_defined_and_aliases() {
