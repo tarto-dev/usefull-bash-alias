@@ -56,7 +56,7 @@ df_cmd__check_bg() {
 }
 
 df_cmd__first_prompt() {
-  local tag now snooze ans
+  local tag now snooze ans reason
   # DOTFILES_ASSUME stands in for the terminal in tests.
   df_is_tty || [ -n "${DOTFILES_ASSUME:-}" ] || return 0
   df_modules_migrate
@@ -67,6 +67,12 @@ df_cmd__first_prompt() {
   tag=$(df_release_available) || return 0
   now=$(date +%s); snooze=$(_df_state_get snooze_until)
   [ "$now" -ge "${snooze:-0}" ] || return 0
+  reason=$(_df_update_blocker)
+  if [ -n "$reason" ]; then
+    df_info "Release $tag disponible (mise à jour impossible : $reason)"
+    _df_state_set snooze_until $((now + $(_df_interval)))
+    return 0
+  fi
   _df_show_release "$tag"
   printf 'Mettre à jour maintenant ? [o/N/p=plus tard] ' >&2
   case "${DOTFILES_ASSUME:-}" in
@@ -92,19 +98,31 @@ _df_tree_clean() {
   return 1
 }
 
-_df_update_preconditions() {
-  local ahead
-  _df_tree_clean || return 1
-  _df_git symbolic-ref -q HEAD >/dev/null || { df_err "HEAD est détachée dans $DF_DIR : revenez sur une branche (git switch master) puis relancez."; return 1; }
-  if _df_git rev-parse -q --verify '@{u}' >/dev/null 2>&1; then
-    ahead=$(_df_git log --oneline '@{u}..HEAD')
-    if [ -n "$ahead" ]; then
-      df_err "Commits locaux absents de l'amont :"
-      printf '%s\n' "$ahead" | sed 's/^/  /' >&2
-      df_err "Poussez-les (git push) puis relancez. Rien n'a été modifié."
-      return 1
-    fi
+# _df_update_blocker: one line saying why an update cannot run now, nothing when it can.
+_df_update_blocker() {
+  local st
+  st=$(_df_git status --porcelain --untracked-files=normal 2>/dev/null) || { echo "dépôt git illisible"; return 0; }
+  [ -z "$st" ] || { echo "modifications non commitées"; return 0; }
+  _df_git symbolic-ref -q HEAD >/dev/null || { echo "HEAD détachée"; return 0; }
+  if _df_git rev-parse -q --verify '@{u}' >/dev/null 2>&1 && [ -n "$(_df_git rev-list -n 1 '@{u}..HEAD')" ]; then
+    echo "commits locaux non poussés"
   fi
+}
+
+_df_update_preconditions() {
+  local reason
+  reason=$(_df_update_blocker)
+  [ -n "$reason" ] || return 0
+  df_err "Mise à jour impossible : $reason dans $DF_DIR. Rien n'a été modifié."
+  case "$reason" in
+    modif*) _df_git status --short --untracked-files=normal | sed 's/^/  /' >&2
+            df_err "Commitez-les ou mettez-les de côté, puis relancez." ;;
+    HEAD*) df_err "Revenez sur une branche (git switch master) puis relancez." ;;
+    commits*) _df_git log --oneline '@{u}..HEAD' | sed 's/^/  /' >&2
+              df_err "Poussez-les (git push) puis relancez." ;;
+    *) df_err "Vérifiez DOTFILES_DIR." ;;
+  esac
+  return 1
 }
 
 _df_backups_dir() { printf '%s\n' "$DF_STATE/backups"; }
@@ -133,12 +151,29 @@ df_backup() {
   printf '%s\n' "$dir"
 }
 
-# _df_restore BACKUP_DIR: put back the copied files.
+# _df_keep_current CURRENT BACKUP_COPY: before a restore overwrites CURRENT, keep it as
+# BACKUP_COPY.before-rollback (inside the 700 backup dir) when it differs from the backup copy.
+_df_keep_current() {
+  local dest="$2.before-rollback"
+  [ -e "$1" ] || return 0
+  diff -r -q "$1" "$2" >/dev/null 2>&1 && return 0
+  [ ! -e "$dest" ] || dest="$dest-$(date +%Y%m%d-%H%M%S)"
+  cp -RL "$1" "$dest" && chmod -R go-rwx "$dest" || return 1
+  df_warn "État actuel de $1 conservé dans $dest"
+}
+
+# _df_restore BACKUP_DIR: put back the copied files, keeping what changed since the backup.
 _df_restore() {
   local bk=$1 f
-  if [ -d "$bk/config" ]; then rm -rf "$DF_CONFIG" && cp -R "$bk/config" "$DF_CONFIG"; fi
-  if [ -f "$bk/tokens" ]; then cp "$bk/tokens" "$DF_TOKENS" && chmod 600 "$DF_TOKENS"; fi
+  if [ -d "$bk/config" ]; then
+    _df_keep_current "$DF_CONFIG" "$bk/config" && rm -rf "$DF_CONFIG" && cp -R "$bk/config" "$DF_CONFIG" || return 1
+  fi
+  if [ -f "$bk/tokens" ]; then
+    _df_keep_current "$DF_TOKENS" "$bk/tokens" && cp "$bk/tokens" "$DF_TOKENS" && chmod 600 "$DF_TOKENS" || return 1
+  fi
   for f in $(_df_linked_files); do
+    # A symlink's content is the repo's, already reset; only a real file can hold local edits.
+    [ -L "$HOME/$f" ] || [ ! -f "$bk/links/$f" ] || _df_keep_current "$HOME/$f" "$bk/links/$f" || return 1
     if [ -f "$bk/links/$f.symlink" ]; then ln -sfn "$(cat "$bk/links/$f.symlink")" "$HOME/$f"
     elif [ -f "$bk/links/$f" ]; then rm -f "$HOME/$f" && cp "$bk/links/$f" "$HOME/$f"; fi
   done
@@ -168,11 +203,10 @@ df_cmd_rollback() {
   df_ok "Retour à $short"
 }
 
-# _df_apply_update TAG: the steps that trigger an automatic rollback when they fail.
-_df_apply_update() {
+# Internal, run by `update` from the NEW checkout right after the merge, so the steps use the
+# released code. Contract kept across versions: non-zero = the update failed and is rolled back.
+df_cmd__post_update() {
   local rc
-  _df_git merge --ff-only --quiet "refs/tags/$1" || return 1
-  if [ -n "${DOTFILES_TEST_FAIL_AFTER_MERGE:-}" ]; then df_err "Échec simulé après le merge (DOTFILES_TEST_FAIL_AFTER_MERGE)."; return 1; fi
   df_link || { df_err "Impossible de créer les liens dans $HOME."; return 1; }
   df_ensure_local_files || { df_err "Impossible de créer les fichiers locaux (~/.zshrc.local, ~/.gitconfig.local)."; return 1; }
   ( df_cmd_var sync ); rc=$?
@@ -181,6 +215,17 @@ _df_apply_update() {
     3) df_warn "Mise à jour poursuivie malgré les valeurs compromises signalées ci-dessus." ;;
     *) return 1 ;;
   esac
+  # Module steps never fail the update.
+  df_modules_migrate
+  df_modules_select_install --new || df_warn "Modules : rien d'installé ou installation partielle (« dotfiles modules » pour reprendre)."
+  return 0
+}
+
+# _df_apply_update TAG: merge, then the follow-up steps in a fresh process from the new code.
+_df_apply_update() {
+  _df_git merge --ff-only --quiet "refs/tags/$1" || return 1
+  if [ -n "${DOTFILES_TEST_FAIL_AFTER_MERGE:-}" ]; then df_err "Échec simulé après le merge (DOTFILES_TEST_FAIL_AFTER_MERGE)."; return 1; fi
+  "$DF_DIR/bin/dotfiles" _post-update
 }
 
 df_cmd_update() {
@@ -206,8 +251,6 @@ df_cmd_update() {
     ( df_cmd_rollback "$bk" ) || df_err "Le retour automatique a échoué : lancez « dotfiles rollback $bk »."
     exit 1
   fi
-  df_modules_migrate
-  df_modules_select_install --new || df_warn "Modules : rien d'installé ou installation partielle (« dotfiles modules » pour reprendre)."
   df_ok "Dotfiles à jour : $tag (sauvegarde : $bk)."
 }
 

@@ -22,10 +22,12 @@ DF="$ROOT/bin/dotfiles"
 U="$W/user"; PUB="$W/pub"; ORIGIN="$W/origin.git"
 g() { git -C "$U" "$@"; }
 
-# Template origin: the repo's tracked files, tagged v1.0.0.
+# Template origin: the worktree's files as they are now (the code under test runs from the user
+# clone after a merge), tagged v1.0.0.
 TPL="$TMP/tpl.git"
 mkdir -p "$TMP/seed"
-git -C "$ROOT" archive HEAD | tar -x -C "$TMP/seed"
+(cd "$ROOT" && git ls-files -co --exclude-standard | while read -r f; do [ -e "$f" ] && echo "$f"; done \
+  | tar -cf - -T -) | tar -x -C "$TMP/seed"
 git -c init.defaultBranch=master init -q "$TMP/seed"
 git -C "$TMP/seed" add -A && git -C "$TMP/seed" commit -qm "initial"
 git -C "$TMP/seed" tag -a v1.0.0 -m "Release v1.0.0"
@@ -128,6 +130,15 @@ test_update_fast_forwards() {
   assert_contains "$(cat "$DF_TOKENS")" "MY_KEY='keep me'" "tokens kept"
 }
 
+test_update_runs_new_code_after_merge() {
+  fresh
+  printf '\ndf_install_testinst() { : > "$HOME/testinst.marker"; }\n' >> "$PUB/lib/installers.sh"
+  publish v1.1.0 "script:testinst|script|df_install_testinst|on|all|Installeur présent seulement dans v1.1.0"
+  local rc; DOTFILES_ASSUME=defaults "$DF" update --yes >/dev/null 2>&1; rc=$?
+  assert_eq 0 "$rc" "update exit 0"
+  assert_eq yes "$([ -f "$HOME/testinst.marker" ] && echo yes || echo no)" "installer from the new lib ran"
+}
+
 test_update_refuses_dirty_tree() {
   fresh; publish v1.1.0
   local head out rc; head=$(g rev-parse HEAD)
@@ -175,6 +186,8 @@ test_rollback_restores() {
   local en kn tk; en=$(cat "$DF_CONFIG/modules.enabled"); kn=$(cat "$DF_CONFIG/modules.known"); tk=$(cat "$DF_TOKENS")
   echo "real rc" > "$HOME/.zshrc"
   DOTFILES_ASSUME=defaults "$DF" update --yes >/dev/null 2>&1
+  echo "export NEW_KEY='added after update'" >> "$DF_TOKENS"
+  echo "tool:extra" >> "$DF_CONFIG/modules.enabled"
   local out rc; out=$("$DF" rollback 2>&1); rc=$?
   assert_eq 0 "$rc" "rollback exit 0"
   assert_contains "$out" "Retour à $(git -C "$U" rev-parse --short "v1.0.0^{commit}")" "message"
@@ -185,6 +198,11 @@ test_rollback_restores() {
   assert_eq "$tk" "$(cat "$DF_TOKENS")" "tokens restored"
   assert_file_mode 600 "$DF_TOKENS"
   assert_eq "real rc" "$([ -L "$HOME/.zshrc" ] && echo link || cat "$HOME/.zshrc")" "real .zshrc restored"
+  local bk; bk=$(ls -d "$DF_STATE"/backups/* | tail -n1)
+  assert_contains "$(cat "$bk/tokens.before-rollback" 2>/dev/null)" "NEW_KEY='added after update'" "pre-rollback tokens kept"
+  assert_file_mode 600 "$bk/tokens.before-rollback"
+  assert_contains "$(cat "$bk/config.before-rollback/modules.enabled" 2>/dev/null)" "tool:extra" "pre-rollback config kept"
+  assert_contains "$out" "$bk/tokens.before-rollback" "says where the copy is"
 }
 
 test_rollback_keeps_local_commits() {
@@ -216,6 +234,16 @@ test_snooze() {
   _df_state_set snooze_until 0
   out=$(DOTFILES_ASSUME=yes "$DF" _first-prompt 2>&1)
   assert_eq "$(sha "$U" v1.1.0)" "$(g rev-parse HEAD)" "answer o updates once the snooze is over"
+}
+
+test_first_prompt_blocked_update_is_one_line() {
+  fresh; publish v1.1.0; g fetch -q --tags origin
+  echo wip > "$U/wip.txt"
+  local out; out=$(DOTFILES_ASSUME=yes "$DF" _first-prompt 2>&1)
+  assert_eq "Release v1.1.0 disponible (mise à jour impossible : modifications non commitées)" "$out" "one line, no question"
+  assert_contains "$(cat "$DF_STATE/state")" "snooze_until=" "snoozed"
+  assert_eq "" "$(DOTFILES_ASSUME=yes "$DF" _first-prompt 2>&1)" "silent until the interval is over"
+  assert_eq "$(sha "$U" v1.0.0)" "$(g rev-parse HEAD)" "HEAD unchanged"
 }
 
 test_release_creates_annotated_tag() {
