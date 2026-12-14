@@ -1,7 +1,9 @@
 # Modèle du fichier de tokens (~/.dotfiles-tokens, mode 600, hors dépôt).
 # Complété par « dotfiles var sync » ; valeurs saisies avec « dotfiles var add/update KEY ».
+# « # dotfiles:public » juste au-dessus d'une clé : valeur non secrète, exclue du contrôle de fuite.
 
 # URL de l'instance Mantis (ex. https://mantis.example.com)
+# dotfiles:public
 export MANTIS_URL=''
 
 # Jeton API Mantis. Création et révocation : Mantis « Mon compte → Jetons API ».
