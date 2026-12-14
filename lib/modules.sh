@@ -33,12 +33,12 @@ df_module_field() {
 
 df_modules_enabled() { cat "$DF_CONFIG/modules.enabled" 2>/dev/null; }
 
+# One grep instead of one per id: this runs before the first prompt of every shell.
 df_modules_new() {
-  local id known
-  known=$(cat "$DF_CONFIG/modules.known" 2>/dev/null)
-  df_modules_available | while read -r id; do
-    printf '%s\n' "$known" | grep -qxF -- "$id" || printf '%s\n' "$id"
-  done
+  local known="$DF_CONFIG/modules.known"
+  [ -f "$known" ] || known=/dev/null
+  df_modules_available | grep -vxF -f "$known"
+  return 0
 }
 
 # _df_list_add FILE ID / _df_list_remove FILE ID: one id per line, idempotent.
@@ -168,15 +168,19 @@ df_modules_install() {
   return $fails
 }
 
-df_cmd_modules() {
+# df_modules_select_install --all|--new: select, then install what got enabled. Returns select's
+# status on cancel, else the install failure count.
+df_modules_select_install() {
   local before after id new=''
   before=$(df_modules_enabled)
-  df_modules_select --all || return $?
+  df_modules_select "$1" || return $?
   after=$(df_modules_enabled)
   for id in $after; do printf '%s\n' "$before" | grep -qxF -- "$id" || new="$new $id"; done
   # shellcheck disable=SC2086
   [ -z "$new" ] || df_modules_install $new
 }
+
+df_cmd_modules() { df_modules_select_install --all; }
 
 _df_module_installed() { # ID
   local name=${1#*:}

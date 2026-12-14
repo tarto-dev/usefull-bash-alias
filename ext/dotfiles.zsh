@@ -23,9 +23,14 @@ alias dotfiles-install-requirements='dotfiles modules'
 alias dotfiles-help='dotfiles help'
 
 # One-shot hook: interactive questions are only allowed once the first prompt is shown.
+# Reloads the shell when the user accepted the proposed update.
 _df_first_prompt() {
   add-zsh-hook -d precmd _df_first_prompt
-  [[ -o interactive && -t 0 && -t 1 ]] && "$DF_DIR/bin/dotfiles" _first-prompt
+  [[ -o interactive && -t 0 && -t 1 ]] || return 0
+  local before
+  before=$(git -C "$DF_DIR" rev-parse HEAD 2>/dev/null)
+  "$DF_DIR/bin/dotfiles" _first-prompt
+  [[ -n $before && $before != $(git -C "$DF_DIR" rev-parse HEAD 2>/dev/null) ]] && exec zsh
   return 0
 }
 

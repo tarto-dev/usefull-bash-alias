@@ -14,8 +14,8 @@ df_cmd_help() {
 Usage : dotfiles <commande> [arguments]
 
   install                 première installation ou réinstallation
-  update                  vérifie maintenant et propose la mise à jour
-  rollback                revient à l'état de la dernière sauvegarde
+  update [--yes]          vérifie maintenant et propose la mise à jour
+  rollback [SAUVEGARDE]   revient à l'état de la dernière sauvegarde (ou de celle donnée)
   modules                 rouvre la liste à cocher des modules
   var [list]              liste les clés du fichier de tokens (valeurs masquées)
   var add KEY             ajoute un token (saisie masquée)
@@ -88,15 +88,13 @@ USAGE
 SHORTCUTS
 }
 
-# Internal commands, implemented in a later task: no-op stubs so the zsh wrapper can call them.
-df_cmd__check_bg() { return 0; }
-df_cmd__first_prompt() { return 0; }
-
 cmd=${1:-help}
 [ $# -gt 0 ] && shift
 fn=df_cmd_$(printf '%s' "$cmd" | tr - _)
+# Exit inside the if: bash parses it whole, so an update rewriting this file mid-run is harmless.
 if [ "$(type -t "$fn")" = function ]; then
   "$fn" "$@"
+  exit
 else
   df_err "Commande inconnue : $cmd. Lancez « dotfiles help » pour la liste."
   exit 2

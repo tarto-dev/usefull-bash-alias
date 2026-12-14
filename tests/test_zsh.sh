@@ -8,6 +8,8 @@ export HOME="$TMP/home"; mkdir -p "$HOME"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 unset DOTFILES_ASSUME DOTFILES_TOKENS_FILE XDG_STATE_HOME ZSH_CUSTOM ZSH
 export DOTFILES_DIR="$ROOT" XDG_CONFIG_HOME="$TMP/cfg"
+# Interactive shells start `dotfiles _check-bg`: keep it from fetching the real repo.
+export DOTFILES_CHECK_INTERVAL=99999999999
 CFG="$XDG_CONFIG_HOME/dotfiles"
 mkdir -p "$CFG" "$HOME/.oh-my-zsh"
 echo ': # stub oh-my-zsh' > "$HOME/.oh-my-zsh/oh-my-zsh.sh"
@@ -74,9 +76,9 @@ test_no_hardcoded_secret() {
   ! grep -E 'MANTIS_TOKEN=|mantis.env' "$ROOT/zsh/.zshrc" >/dev/null && _t_pass || _t_fail "secret or mantis.env in .zshrc"
 }
 
-test_internal_stubs() {
-  assert_status 0 "_check-bg stub" -- "$ROOT/bin/dotfiles" _check-bg
-  assert_status 0 "_first-prompt stub" -- "$ROOT/bin/dotfiles" _first-prompt
+test_internal_commands_exist() {
+  assert_status 0 "_check-bg within interval" -- "$ROOT/bin/dotfiles" _check-bg
+  assert_eq "" "$("$ROOT/bin/dotfiles" _first-prompt </dev/null 2>&1)" "_first-prompt silent without tty"
 }
 
 run_tests
