@@ -44,7 +44,7 @@ df_modules_new() {
 # _df_list_add FILE ID / _df_list_remove FILE ID: one id per line, idempotent.
 _df_list_add() {
   mkdir -p "$(dirname "$1")"
-  grep -qxF -- "$2" "$1" 2>/dev/null || printf '%s\n' "$2" >> "$1"
+  grep -qxF -- "$2" "$1" 2>/dev/null || { df_ensure_eol "$1"; printf '%s\n' "$2" >> "$1"; }
 }
 _df_list_remove() {
   [ -f "$1" ] || return 0
@@ -72,19 +72,34 @@ _df_fzf_select() {
     --header 'Tab : cocher/décocher, Entrée : valider'
 }
 
+# _df_prechecked ID: the proposed answer for ID. Once a selection is saved, the current choice;
+# the manifest default only for ids never enabled and not yet known (fresh install, new modules).
+_df_prechecked() {
+  if [ -f "$DF_CONFIG/modules.enabled" ]; then
+    grep -qxF -- "$1" "$DF_CONFIG/modules.enabled" && return 0
+    grep -qxF -- "$1" "$DF_CONFIG/modules.known" 2>/dev/null && return 1
+  fi
+  [ "$(df_module_field "$1" default)" = on ]
+}
+
 # df_modules_select --all|--new: ask which modules to enable, update enabled/known.
+# DOTFILES_ASSUME=defaults takes the proposed answers (what Enter gives). Returns 1 on cancel and
+# when there is nobody to ask (no TTY, no DOTFILES_ASSUME): nothing is changed then.
 df_modules_select() {
-  local mode=${1:---new} ids id chosen='' def desc ordered n_on=0 out rc
+  local mode=${1:---new} ids id chosen='' def desc on ordered n_on out rc
   case "$mode" in --all) ids=$(df_modules_available) ;; --new) ids=$(df_modules_new) ;; *) df_err "Option inconnue : $mode (--all ou --new)"; return 2 ;; esac
   [ -n "$ids" ] || return 0
-  # defaults first, so they can be preselected as a block
-  ordered=$(for id in $ids; do [ "$(df_module_field "$id" default)" = on ] && echo "$id"; done
-            for id in $ids; do [ "$(df_module_field "$id" default)" = on ] || echo "$id"; done)
-  for id in $ids; do [ "$(df_module_field "$id" default)" = on ] && n_on=$((n_on + 1)); done
+  if [ -z "${DOTFILES_ASSUME:-}" ] && ! df_is_tty; then
+    df_warn "Pas de terminal : modules inchangés (DOTFILES_ASSUME=defaults pour les valeurs par défaut)."
+    return 1
+  fi
+  on=$(for id in $ids; do _df_prechecked "$id" && echo "$id"; done)
+  # pre-checked first, so fzf can select them as a block
+  ordered=$(printf '%s\n' "$on"; for id in $ids; do printf '%s\n' "$on" | grep -qxF -- "$id" || echo "$id"; done)
+  n_on=$(printf '%s\n' "$on" | grep -c .)
 
   if [ "${DOTFILES_ASSUME:-}" = defaults ]; then
-    for id in $ordered; do [ "$(df_module_field "$id" default)" = on ] && chosen="$chosen$id
-"; done
+    chosen=$on
   elif [ -z "${DOTFILES_ASSUME:-}" ] && _df_fzf_ok && df_is_tty; then
     out=$(for id in $ordered; do printf '%s\t%s\n' "$id" "$(df_module_field "$id" description)"; done \
       | _df_fzf_select "$n_on"); rc=$?
@@ -93,8 +108,9 @@ df_modules_select() {
     chosen=$(printf '%s\n' "$out" | cut -f1)
   else
     for id in $ordered; do
-      def=$(df_module_field "$id" default); desc=$(df_module_field "$id" description)
-      if df_confirm "Activer $id ($desc) ?" "$([ "$def" = on ] && echo y || echo n)"; then chosen="$chosen$id
+      def=n; printf '%s\n' "$on" | grep -qxF -- "$id" && def=y
+      desc=$(df_module_field "$id" description)
+      if df_confirm "Activer $id ($desc) ?" "$def"; then chosen="$chosen$id
 "; fi
     done
   fi

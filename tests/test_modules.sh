@@ -89,11 +89,60 @@ test_select_fallback_without_fzf() {
 test_select_all_removes_unchosen() {
   reset_state
   printf 'omz:docker\ntool:gone-elsewhere\n' > "$DF_CONFIG/modules.enabled"
-  DOTFILES_ASSUME=defaults df_modules_select --all >/dev/null 2>&1
+  DOTFILES_ASSUME=no df_modules_select --all >/dev/null 2>&1
   local en; en=$(cat "$DF_CONFIG/modules.enabled")
   assert_not_contains "$en" "omz:docker" "unchosen removed"
   assert_contains "$en" "tool:gone-elsewhere" "id outside the shown list kept"
-  assert_contains "$en" "omz:git" "default added"
+  assert_not_contains "$en" "omz:git" "nothing added when everything is declined"
+}
+
+# State shared by the pre-check tests: omz:docker enabled (default off), omz:git known but disabled
+# (default on), omz:bgnotify never seen (default on).
+precheck_state() {
+  reset_state
+  printf 'omz:docker\n' > "$DF_CONFIG/modules.enabled"
+  df_modules_available | grep -vxF omz:bgnotify > "$DF_CONFIG/modules.known"
+}
+
+test_select_all_keeps_current_choices() {
+  precheck_state
+  DOTFILES_ASSUME=defaults df_modules_select --all >/dev/null 2>&1
+  local en; en=$(cat "$DF_CONFIG/modules.enabled")
+  assert_contains "$en" "omz:docker" "enabled non-default module stays checked"
+  assert_not_contains "$en" "omz:git" "disabled default stays unchecked"
+  assert_contains "$en" "omz:bgnotify" "never-seen default-on module is pre-checked"
+}
+
+test_select_yn_defaults_follow_current_choices() {
+  precheck_state
+  # y/n fallback where the user presses Enter everywhere: the answer is the proposed default.
+  ( df_is_tty() { return 0; }; _df_fzf_ok() { return 1; }; df_confirm() { [ "$2" = y ]; }
+    df_modules_select --all >/dev/null 2>&1 )
+  local en; en=$(cat "$DF_CONFIG/modules.enabled")
+  assert_contains "$en" "omz:docker" "y/n: enabled module defaults to yes"
+  assert_not_contains "$en" "omz:git" "y/n: disabled default defaults to no"
+  assert_contains "$en" "omz:bgnotify" "y/n: never-seen default-on defaults to yes"
+}
+
+test_select_without_tty_changes_nothing() {
+  local mode out rc
+  for mode in --all --new; do
+    reset_state
+    printf 'omz:git\nomz:docker\n' > "$DF_CONFIG/modules.enabled"; printf 'omz:git\n' > "$DF_CONFIG/modules.known"
+    out=$(df_modules_select "$mode" 2>&1 </dev/null); rc=$?
+    assert_eq 1 "$rc" "no tty $mode: returns 1"
+    assert_contains "$out" "DOTFILES_ASSUME=defaults" "no tty $mode: names the variable"
+    assert_eq "omz:git omz:docker" "$(tr '\n' ' ' < "$DF_CONFIG/modules.enabled" | sed 's/ $//')" "no tty $mode: enabled untouched"
+    assert_eq "omz:git" "$(cat "$DF_CONFIG/modules.known")" "no tty $mode: known untouched"
+  done
+}
+
+test_list_add_after_missing_final_newline() {
+  reset_state
+  printf 'omz:git' > "$DF_CONFIG/modules.enabled"
+  _df_list_add "$DF_CONFIG/modules.enabled" omz:docker
+  assert_eq "omz:git
+omz:docker" "$(cat "$DF_CONFIG/modules.enabled")" "hand-edited file without final newline"
 }
 
 # Real fzf in a pty: run $PTY_SCRIPT (bash), wait for fzf to render its list, send $PTY_KEYS (python literal).
@@ -169,6 +218,10 @@ test_select_through_fzf() {
   assert_eq "m1 m2" "$(tr '\n' ' ' < "$c/modules.enabled" | sed 's/ $//')" "Esc leaves enabled untouched"
   assert_eq "m1" "$(cat "$c/modules.known")" "Esc leaves known untouched"
   assert_eq 1 "$(cat "$TMP/sel.rc")" "Esc returns non-zero"
+
+  sel_setup; printf 'm1\nm2\n' > "$c/modules.enabled"; printf 'm1\nm2\nm3\nm4\nm5\n' > "$c/modules.known"
+  sel_pty --all "b'\\r'"
+  assert_eq "m1 m2 m6" "$(tr '\n' ' ' < "$c/modules.enabled" | sed 's/ $//')" "Enter keeps current choices, pre-checks only unseen defaults"
 
   sel_setup; printf 'm1\nm2\n' > "$c/modules.enabled"
   sel_pty --all "b'\\r'" "+deselect-all"
