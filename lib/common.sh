@@ -42,6 +42,9 @@ df_err()  { printf '✗ %s\n' "$*" >&2; }
 
 df_is_tty() { [ -t 0 ] && [ -t 1 ]; }
 
+# df_ensure_eol FILE: before an append, end a non-empty FILE with a newline (hand edits may lack one).
+df_ensure_eol() { if [ -s "$1" ] && [ -n "$(tail -c 1 "$1")" ]; then printf '\n' >> "$1"; fi; }
+
 # df_confirm QUESTION [y|n]: 0 = yes. Never reads without a TTY.
 df_confirm() {
   local q=$1 def=${2:-n} hint ans
