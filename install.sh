@@ -80,24 +80,35 @@ install_ohmyzsh() {
     sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
 }
 
-# Clone (or reuse) the repo, then fast-forward to the latest release tag when there is one.
-# With no release tag yet, the checkout stays on the default branch tip.
+# Clone (or reuse) the repo, then move to the latest release tag when there is one: a fresh
+# clone is reset to it (master tip may hold unreleased commits), an existing clone only
+# fast-forwards. With no release tag yet, the checkout stays on the default branch tip.
 setup_dotfiles_repo() {
-  local tag
+  local tag cloned=
   if [ -d "$DF_DIR/.git" ]; then
     info "Dotfiles repo already cloned at $DF_DIR"
     git -C "$DF_DIR" fetch --tags --quiet || warn "git fetch failed: staying on the local checkout"
   else
     info "Cloning dotfiles repo to $DF_DIR..."
     git clone "$REPO_URL" "$DF_DIR"
+    cloned=1
   fi
   tag="$("$DF_DIR/bin/dotfiles" _latest-tag 2>/dev/null || true)"
   if [ -z "$tag" ]; then
     info "No release tag yet: staying on the default branch"
-  elif git -C "$DF_DIR" merge --ff-only --quiet "refs/tags/$tag"; then
+    return 0
+  fi
+  if [ -n "$cloned" ]; then
+    # Branch stays attached, now pointing at the release.
+    git -C "$DF_DIR" reset --hard --quiet "refs/tags/$tag"
+  elif ! git -C "$DF_DIR" merge --ff-only --quiet "refs/tags/$tag"; then
+    warn "Cannot fast-forward to $tag (local commits or dirty tree?): staying where we are"
+    return 0
+  fi
+  if [ "$(git -C "$DF_DIR" rev-parse HEAD)" = "$(git -C "$DF_DIR" rev-parse "refs/tags/$tag^{commit}")" ]; then
     success "Dotfiles at release $tag"
   else
-    warn "Cannot fast-forward to $tag (local commits or dirty tree?): staying where we are"
+    info "Dotfiles ahead of release $tag: staying on the local checkout"
   fi
 }
 
