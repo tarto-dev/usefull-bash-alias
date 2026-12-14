@@ -5,7 +5,7 @@ Configuration zsh personnelle : alias, fonctions et outils, pilotés par la comm
 ## Installation
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/tarto-dev/usefull-bash-alias/master/install.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/claralicious/usefull-bash-alias/master/install.sh)"
 ```
 
 L'installeur :

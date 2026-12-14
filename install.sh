@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # install.sh — dotfiles bootstrap (macOS + Linux), bash 3.2 compatible
-# https://github.com/tarto-dev/usefull-bash-alias
+# https://github.com/claralicious/usefull-bash-alias
 #
 # Installs the bare minimum (Homebrew on macOS, git/zsh/curl, Oh My Zsh), clones the
 # repo at its latest release, backs up existing files, then hands over to
@@ -14,7 +14,7 @@
 # ==============================================================================
 set -euo pipefail
 
-REPO_URL="${DOTFILES_REPO_URL:-https://github.com/tarto-dev/usefull-bash-alias.git}"
+REPO_URL="${DOTFILES_REPO_URL:-https://github.com/claralicious/usefull-bash-alias.git}"
 DF_DIR="${DOTFILES_DIR:-$HOME/.dotfiles}"
 BACKUP_DIR="$HOME/.dotfiles_backup_$(date +%Y%m%d_%H%M%S)"
 MODE="${1:-install}"
