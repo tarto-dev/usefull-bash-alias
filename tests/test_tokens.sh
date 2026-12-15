@@ -81,7 +81,7 @@ test_sync_creates_and_completes() {
   "$DF" var sync >/dev/null 2>&1
   assert_eq mytoken1 "$( . "$DOTFILES_TOKENS_FILE"; printf %s "$HF_TOKEN" )" "existing value kept"
   assert_contains "$(cat "$DOTFILES_TOKENS_FILE")" "export MANTIS_TOKEN=" "gains MANTIS_TOKEN"
-  assert_contains "$(cat "$DOTFILES_TOKENS_FILE")" "Jetons API" "gains example comments"
+  assert_contains "$(cat "$DOTFILES_TOKENS_FILE")" "API tokens" "gains example comments"
 }
 
 test_sync_detects_leak() {
