@@ -115,8 +115,8 @@ smart-commit() {
 WORKFLOW:
 - Examine changes with git status and git diff
 - Plan commits (announce your strategy)
-- Execute commits one by one
-- Add Refs or Closes footer with Mantis link when relevant: Refs: [#NNNNN](https://mantis.gingerminds.fr/view.php?id=NNNNN)
+- Execute commits one by one${MANTIS_URL:+
+- Add Refs or Closes footer with Mantis link when relevant: Refs: [#NNNNN](${MANTIS_URL%/}/view.php?id=NNNNN)}
 - Provide summary of completed commits
 - Provide merge request description and title based on all branch commits
 

@@ -1,15 +1,8 @@
 #!/bin/bash
 
 # ======================== Configuration ========================
-MANTIS_URL=${MANTIS_URL:https://mantis.gingerminds.fr}
-MANTIS_TOKEN=${MANTIS_TOKEN:-}
-
-if [ -z "$MANTIS_TOKEN" ]; then
-  echo "❌ Erreur : la variable d'environnement MANTIS_TOKEN n'est pas définie."
-  echo "   Ajoute dans ton .bashrc / .zshrc :"
-  echo "   export MANTIS_TOKEN=\"ton_token_ici\""
-  exit 1
-fi
+. "$(dirname "$0")/mantis.sh"
+mantis_env || exit 1
 
 # ======================== Options ========================
 DEBUG=false
@@ -75,11 +68,7 @@ if [ -n "$IDS" ]; then
   echo "🐛 Fix/features avec numéro de ticket :  "
   while read -r id; do
     debug "curl $MANTIS_URL/api/rest/issues/$id"
-    response=$(curl -s \
-      -H "Authorization: $MANTIS_TOKEN" \
-      "$MANTIS_URL/api/rest/issues/$id")
-
-    summary=$(echo "$response" | jq -r '.issues[0].summary // empty')
+    summary=$(mantis_get "$(mantis_issue "$id")" '.issues[0].summary | line')
 
     if [ -z "$summary" ]; then
       echo "   • #$id - ⚠️ Ticket introuvable ou accès refusé ($MANTIS_URL/view.php?id=$id)  "

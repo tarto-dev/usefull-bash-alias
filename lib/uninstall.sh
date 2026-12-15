@@ -1,21 +1,10 @@
 # dotfiles uninstall: undoes the install in $HOME, restores backups, optionally deletes the repo.
 # Sourced; bash 3.2 compatible.
 
-# _df_un_real PATH: physical path of PATH, symlinks followed (PATH itself may not exist).
-_df_un_real() {
-  local p=$1 t n=0
-  while [ -L "$p" ] && [ "$n" -lt 40 ]; do
-    t=$(readlink "$p"); n=$((n + 1))
-    case "$t" in /*) p=$t ;; *) p=$(dirname "$p")/$t ;; esac
-  done
-  if [ -d "$p" ]; then (cd -P "$p" 2>/dev/null && pwd)
-  else t=$(cd -P "$(dirname "$p")" 2>/dev/null && pwd) && printf '%s/%s\n' "${t%/}" "$(basename "$p")"; fi
-}
-
 # _df_un_inside FILE DIR: status 0 iff FILE resolves inside DIR.
 _df_un_inside() {
   local f d
-  f=$(_df_un_real "$1"); d=$(_df_un_real "$2")
+  f=$(df_real "$1"); d=$(df_real "$2")
   [ -n "$f" ] && [ -n "$d" ] || return 1
   case "$f" in "$d"/*) return 0 ;; *) return 1 ;; esac
 }
@@ -57,10 +46,10 @@ _df_un_restore() {
 # Saves non-empty SSH aliases to $1 first. Prints the reason when refusing.
 _df_un_prepare_delete() {
   local real f d
-  real=$(_df_un_real "$DF_DIR")
-  if [ -z "$real" ] || [ "$real" = / ] || [ "$real" = "$(_df_un_real "$HOME")" ] \
+  real=$(df_real "$DF_DIR")
+  if [ -z "$real" ] || [ "$real" = / ] || [ "$real" = "$(df_real "$HOME")" ] \
     || [ ! -f "$real/lib/uninstall.sh" ] || [ ! -e "$real/.git" ] \
-    || [ -z "${DF_ROOT:-}" ] || [ "$real" != "$(_df_un_real "$DF_ROOT")" ]; then
+    || [ -z "${DF_ROOT:-}" ] || [ "$real" != "$(df_real "$DF_ROOT")" ]; then
     df_err "%s is not the running dotfiles repository: nothing deleted, check DOTFILES_DIR." "$DF_DIR"
     return 1
   fi
@@ -141,7 +130,7 @@ EOF
   if df_confirm "$(df_t "Also delete %s, %s and %s?" "$DF_DIR" "$DF_CONFIG" "$DF_STATE")" n; then
     if _df_un_prepare_delete "$keep_ssh"; then
       # DF_DIR last: this script runs from it (bash has already parsed what it needs).
-      real=$(_df_un_real "$DF_DIR")
+      real=$(df_real "$DF_DIR")
       rm -rf "$DF_CONFIG" "$DF_STATE" && rm -rf "$real" || rc=1
       if [ -L "$DF_DIR" ]; then rm -f "$DF_DIR" || rc=1; fi
       if [ "$rc" -eq 0 ]; then df_ok "Deleted: %s, %s, %s" "$DF_DIR" "$DF_CONFIG" "$DF_STATE"; else df_err "Incomplete deletion: see the messages above."; fi

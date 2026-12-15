@@ -41,6 +41,23 @@ test_loader_legacy_fallback() {
   assert_contains "$out" "git urltools bgnotify zsh-autosuggestions zsh-history-enquirer zsh-syntax-highlighting|powerlevel10k" "legacy set when no enabled file"
 }
 
+test_loader_reads_renamed_module() {
+  local want; want="sources=ext/mantis.zsh"
+  assert_contains "$(plan source:mantis-release)
+" "$want
+" "old id loads the renamed module"
+  assert_contains "$(plan source:mantis-release source:mantis)
+" "$want
+" "both ids: loaded once"
+  printf '%s\n' source:mantis-release > "$CFG/modules.enabled"
+  local out; out=$(zsh -c 'source ~/.zshrc; alias' </dev/null 2>&1)
+  for a in mantis mantis-changes mantis-list mantis-status mantis-assign mantis-note mantis-open mantis-release release-notes; do
+    assert_contains "
+$out" "
+$a=" "alias $a"
+  done
+}
+
 test_noninteractive_zsh_is_silent() {
   local out rc start end
   printf '%s\n' omz:git tool:fzf tool:atuin script:welcome > "$CFG/modules.enabled"
@@ -80,6 +97,7 @@ case "$1" in
   _first-prompt|modules)
     t=no; [ -t 0 ] && [ -t 1 ] && t=yes
     echo "$1 tty=$t" >> "$FAKE_LOG"
+    [ -z "${FAKE_DISABLE:-}" ] || echo "# dotfiles:off export $FAKE_DISABLE='x'" >> "$HOME/.dotfiles-tokens"
     [ -z "${FAKE_ADD_MODULE:-}" ] || echo omz:docker >> "$XDG_CONFIG_HOME/dotfiles/modules.enabled" ;;
 esac
 [ "$1" = modules ] && exit "${FAKE_MODULES_RC:-0}"
@@ -192,6 +210,15 @@ test_wrapper_reloads_after_modules_change() {
   assert_not_contains "$out" "after" "exec zsh when modules.enabled changed"
 }
 
+test_wrapper_drops_disabled_tokens_on_reload() {
+  printf '%s\n' omz:git > "$CFG/modules.enabled"
+  printf "# dotfiles:off export OLD_OFF='x'\n" > "$HOME/.dotfiles-tokens"
+  echo 'print -r -- "tok=${MANTIS_TOKEN:-none} old=${OLD_OFF:-none}" > $TMP/tok' > "$ZD/.zshenv" # read by the reloaded shell too
+  OLD_OFF=set-elsewhere MANTIS_TOKEN=old FAKE_DISABLE=MANTIS_TOKEN FAKE_ADD_MODULE=1 DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles modules; echo after' </dev/null >/dev/null 2>&1
+  assert_eq "tok=none old=set-elsewhere" "$(cat "$TMP/tok")" "the reloaded shell loses the key just disabled, not those disabled before"
+  rm -f "$ZD/.zshenv" "$HOME/.dotfiles-tokens"
+}
+
 test_wrapper_reloads_even_when_modules_installs_fail() {
   printf '%s\n' omz:git > "$CFG/modules.enabled"
   local out
@@ -238,6 +265,18 @@ test_no_hardcoded_secret() {
 test_internal_commands_exist() {
   assert_status 0 "_check-bg within interval" -- "$ROOT/bin/dotfiles" _check-bg
   assert_eq "" "$("$ROOT/bin/dotfiles" _first-prompt </dev/null 2>&1)" "_first-prompt silent without tty"
+}
+
+test_smart_commit_mantis_link() {
+  local bin="$TMP/scbin" run='source $DOTFILES_DIR/ext/smart-commit.zsh; smart-commit'
+  mkdir -p "$bin"; printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$bin/claude"; chmod +x "$bin/claude"
+  git init -q "$TMP/sc"; git -C "$TMP/sc" checkout -q -b fix/12345-x
+  local out; out=$(cd "$TMP/sc" && PATH="$bin:$PATH" MANTIS_URL=https://mantis.example.com/ zsh -c "$run" 2>&1)
+  assert_contains "$out" "Refs: [#NNNNN](https://mantis.example.com/view.php?id=NNNNN)
+- Provide summary" "link built from MANTIS_URL"
+  out=$(cd "$TMP/sc" && unset MANTIS_URL && PATH="$bin:$PATH" zsh -c "$run" 2>&1)
+  assert_not_contains "$out" "view.php" "no link without MANTIS_URL"; assert_contains "$out" "one by one
+- Provide summary" "the line is gone"
 }
 
 run_tests

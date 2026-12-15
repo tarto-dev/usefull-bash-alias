@@ -30,6 +30,38 @@ assert_file_mode() { # MODE PATH
   assert_eq "$1" "$mode" "mode of $2"
 }
 
+# pty_run SCRIPT [WAIT SEND]...: run a bash SCRIPT in a terminal; each time WAIT shows up, type SEND
+# (\r = Enter). Prints the transcript, returns the script's status. Needs python3.
+pty_run() {
+  PTY_BASH=${BASH:-bash} python3 - "$@" <<'PYPTY'
+import os, pty, select, sys, time
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp(os.environ['PTY_BASH'], ['bash', '-c', sys.argv[1]])
+out, pos, steps, end = b'', 0, sys.argv[2:], time.time() + 20
+while time.time() < end:
+    if steps and steps[0].encode() in out[pos:]:
+        pos = len(out)
+        time.sleep(0.2)  # let the reader set its terminal mode
+        os.write(fd, steps[1].replace('\\r', '\r').encode())
+        steps = steps[2:]
+    if select.select([fd], [], [], 0.1)[0]:
+        try:
+            d = os.read(fd, 4096)
+        except OSError:
+            break
+        if not d:
+            break
+        out += d
+else:
+    os.kill(pid, 9)
+sys.stdout.write(out.decode(errors='replace').replace('\r', ''))
+sys.stdout.flush()
+st = os.waitpid(pid, 0)[1]
+sys.exit(os.WEXITSTATUS(st) if os.WIFEXITED(st) else 99)
+PYPTY
+}
+
 # Run every function named test_* defined in the sourcing file, then summarise.
 run_tests() {
   local t

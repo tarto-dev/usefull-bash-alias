@@ -59,8 +59,16 @@ remove the links, restore your previous files, offer to delete ~/.dotfiles	retir
 show this help	affiche cette aide
 (%d characters)	(%d caractères)
 Invalid key: "%s". Expected format: %s (e.g. MANTIS_TOKEN).	Clé invalide : « %s ». Format attendu : %s (ex. MANTIS_TOKEN).
-Cannot create a temporary file next to %s.	Impossible de créer un fichier temporaire à côté de %s.
+Cannot write %s (disk full, permissions?): it is left as it was.	Impossible d'écrire %s (disque plein, droits ?) : il est laissé tel quel.
 Value:	Valeur :
+(disabled)	(désactivé)
+(empty)	(vide)
+%s already has a value in %s, on a line that does not start with "export %s=": nothing changed, edit it by hand.	%s a déjà une valeur dans %s, sur une ligne qui ne commence pas par « export %s= » : rien n'a été modifié, changez-la à la main.
+%s still has a value from another line of %s: it stays active, comment that line by hand if nothing needs it.	%s a encore une valeur, donnée par une autre ligne de %s : il reste actif, commentez cette ligne à la main si rien n'en a besoin.
+%s spans several lines in %s: left active, comment it by hand if nothing needs it.	%s s'étend sur plusieurs lignes dans %s : laissé actif, commentez-le à la main si rien n'en a besoin.
+%s disabled in %s: scripts outside the dotfiles no longer see it. Its value comes back with the module.	%s désactivé dans %s : les scripts hors des dotfiles ne le voient plus. Sa valeur revient avec le module.
+%s re-enabled with its value	%s réactivé avec sa valeur
+%s is needed by a module you enabled (Enter to fill it in later).	%s est nécessaire à un module que vous activez (Entrée pour le remplir plus tard).
 %s already exists. To change it: dotfiles var update %s	%s existe déjà. Pour le modifier : dotfiles var update %s
 %s does not exist. To add it: dotfiles var add %s	%s n'existe pas. Pour l'ajouter : dotfiles var add %s
 Empty value refused. Run again: dotfiles var %s %s	Valeur vide refusée. Relancez : dotfiles var %s %s
@@ -185,7 +193,7 @@ Network functions	Fonctions réseau
 Utility functions	Fonctions utilitaires
 lc-release function (release notes)	Fonction lc-release (notes de version)
 Assisted commits (smart-commit)	Commits assistés (smart-commit)
-mantis-release and release-notes aliases (Mantis)	Alias GM mantis-release et release-notes
+Mantis tickets: read, list, status, assign, note, release notes	Tickets Mantis : lecture, liste, statut, assignation, note, notes de version
 Fuzzy finder for the command line	Recherche floue en ligne de commande
 Smarter cd that learns your folders	cd intelligent qui apprend vos dossiers
 Fixes the previous command	Corrige la commande précédente
@@ -200,3 +208,81 @@ Friendly HTTP client (xh)	Client HTTP simple (xh)
 Command benchmarking	Benchmark de commandes
 Terminal file manager	Explorateur de fichiers en terminal
 Synced, searchable shell history	Historique shell synchronisé et cherchable
+Mantis tickets. ID defaults to the number in the current branch name (fix/12345-slug).	Tickets Mantis. Sans ID, c'est le numéro du nom de la branche courante (fix/12345-slug).
+show a ticket with its 5 latest notes, or all of them (full)	affiche un ticket avec ses 5 dernières notes, ou toutes (full)
+list every change of the ticket, oldest first	liste toutes les modifications du ticket, de la plus ancienne à la plus récente
+list my open tickets and show the chosen one	liste mes tickets ouverts et affiche celui choisi
+change the status (asks which one without STATUS)	change le statut (demande lequel sans STATUS)
+assign the ticket (asks to whom without USER)	assigne le ticket (demande à qui sans USER)
+add a private note (TEXT, stdin or $EDITOR)	ajoute une note privée (TEXT, entrée standard ou $EDITOR)
+open the ticket in the browser	ouvre le ticket dans le navigateur
+Exit status: 0 done, 1 failed or cancelled, 2 wrong usage.	Code de retour : 0 fait, 1 échec ou annulation, 2 mauvaise utilisation.
+%s is not set. Run "dotfiles var update %s" ("dotfiles var add" if the key does not exist), then try again.	%s n'est pas défini. Lancez « dotfiles var update %s » (« dotfiles var add » si la clé n'existe pas), puis réessayez.
+MANTIS_URL must start with https:// or http://. Run "dotfiles var update MANTIS_URL".	MANTIS_URL doit commencer par https:// ou http://. Lancez « dotfiles var update MANTIS_URL ».
+%s is missing: install it, then try again.	%s est absent : installez-le, puis réessayez.
+No usable answer from %s (see the curl message above): check the network and MANTIS_URL.	Pas de réponse exploitable de %s (voir le message de curl ci-dessus) : vérifiez le réseau et MANTIS_URL.
+The change may have been made anyway: check the ticket before trying again.	La modification a peut-être été faite quand même : vérifiez le ticket avant de réessayer.
+Mantis answered with something other than JSON (a login page?): check MANTIS_URL and MANTIS_TOKEN.	Mantis a répondu autre chose que du JSON (une page de connexion ?) : vérifiez MANTIS_URL et MANTIS_TOKEN.
+Mantis refused the request (HTTP %s): check MANTIS_TOKEN and your rights on this ticket.	Mantis a refusé la requête (HTTP %s) : vérifiez MANTIS_TOKEN et vos droits sur ce ticket.
+Mantis answered HTTP %s: %s	Mantis a répondu HTTP %s : %s
+no details, check MANTIS_URL	aucun détail, vérifiez MANTIS_URL
+Ticket #%s not found.	Ticket #%s introuvable.
+Which ticket? The current branch name holds no number (expected: fix/12345-slug). Give the ID, e.g. mantis 12345.	Quel ticket ? Le nom de la branche courante ne contient pas de numéro (attendu : fix/12345-slug). Donnez l'ID, ex. mantis 12345.
+Invalid ticket number: "%s". Digits only, e.g. 12345.	Numéro de ticket invalide : « %s ». Chiffres uniquement, ex. 12345.
+Too many arguments. Quote a value that holds spaces.	Trop d'arguments. Mettez entre guillemets une valeur qui contient des espaces.
+Too many arguments. Usage: mantis [ID] [full]	Trop d'arguments. Usage : mantis [ID] [full]
+Too many arguments. Usage: mantis-changes [ID]	Trop d'arguments. Usage : mantis-changes [ID]
+Too many arguments. Usage: mantis-list	Trop d'arguments. Usage : mantis-list
+Too many arguments. Usage: mantis-open [ID]	Trop d'arguments. Usage : mantis-open [ID]
+Number (Enter to cancel):	Numéro (Entrée pour annuler) :
+User name (Enter to cancel):	Nom d'utilisateur (Entrée pour annuler) :
+Status	Statut
+Priority	Priorité
+Project	Projet
+Reporter	Rapporteur
+Handler	Assigné à
+nobody	personne
+Description	Description
+Steps to reproduce	Étapes pour reproduire
+Additional information	Informations complémentaires
+Attachments	Pièces jointes
+Notes	Notes
+private	privée
+%d older note(s): mantis %s full	%d note(s) plus ancienne(s) : mantis %s full
+(none)	(aucun)
+No recorded change on #%s.	Aucune modification enregistrée sur #%s.
+No open ticket is assigned to you.	Aucun ticket ouvert ne vous est assigné.
+Only the first 50 tickets are listed.	Seuls les 50 premiers tickets sont listés.
+My open tickets	Mes tickets ouverts
+Mantis did not confirm the change on #%s: check %s	Mantis n'a pas confirmé la modification de #%s : vérifiez %s
+#%s %s: %s -> %s	#%s %s : %s -> %s
+#%s %s: %s	#%s %s : %s
+Mantis offers no other status from "%s".	Mantis ne propose aucun autre statut depuis « %s ».
+Status "%s" is not possible from "%s". Possible: %s.	Le statut « %s » n'est pas possible depuis « %s ». Possibles : %s.
+New status of #%s (now: %s)	Nouveau statut de #%s (actuel : %s)
+No terminal to choose from: give the status. Possible: %s.	Pas de terminal pour choisir : donnez le statut. Possibles : %s.
+No terminal to choose from: give the user name, e.g. mantis-assign %s jdoe	Pas de terminal pour choisir : donnez le nom d'utilisateur, ex. mantis-assign %s jdoe
+Assign #%s to (now: %s)	Assigner #%s à (actuel : %s)
+reporter	rapporteur
+handler	assigné
+note author	auteur de note
+monitor	suit le ticket
+me	moi
+other...	autre...
+Your text is kept in %s	Votre texte est conservé dans %s
+Unknown option: %s. Run "mantis --help".	Option inconnue : %s. Lancez « mantis --help ».
+Cannot create a temporary file in %s.	Impossible de créer un fichier temporaire dans %s.
+Empty note: nothing sent.	Note vide : rien n'a été envoyé.
+Post this note on #%s as PUBLIC (the client can read it)?	Publier cette note sur #%s en PUBLIC (le client peut la lire) ?
+Nothing sent: a public note needs a yes (in a script: DOTFILES_ASSUME=yes).	Rien n'a été envoyé : une note publique demande un oui (en script : DOTFILES_ASSUME=yes).
+The note was sent as %s but Mantis says it is "%s": check it now on %s	La note a été envoyée en %s mais Mantis indique « %s » : vérifiez-la tout de suite sur %s
+public note added	note publique ajoutée
+private note added	note privée ajoutée
+No command to open a browser (%s). Open it yourself: %s	Aucune commande pour ouvrir un navigateur (%s). Ouvrez-le vous-même : %s
+Unknown command: %s. Run "mantis --help".	Commande inconnue : %s. Lancez « mantis --help ».
+MANTIS_URL starts with http://: the token travels in clear. Use https:// if the server has it.	MANTIS_URL commence par http:// : le token circule en clair. Passez en https:// si le serveur le permet.
+Add this note to #%s %s (the branch is for #%s)?	Ajouter cette note à #%s %s (la branche concerne #%s) ?
+Nothing sent: the note for #%s needs a yes (in a script: DOTFILES_ASSUME=yes).	Rien n'a été envoyé : la note pour #%s demande un oui (en script : DOTFILES_ASSUME=yes).
+No user "%s" can be assigned in the project %s: nothing sent.	Aucun utilisateur « %s » ne peut être assigné dans le projet %s : rien n'a été envoyé.
+Several people are called "%s": nothing sent. Give a user name: %s.	Plusieurs personnes s'appellent « %s » : rien n'a été envoyé. Donnez un nom d'utilisateur : %s.
+: 	 : 

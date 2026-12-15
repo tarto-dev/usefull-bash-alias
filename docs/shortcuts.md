@@ -70,7 +70,54 @@ LC_RELEASE_LINK_MODE=md lc-release origin/release > notes.md
 
 Run `git fetch --all` first so the refs are current.
 
-Module `source:mantis-release` adds `mantis-release` and `release-notes`, which merge Mantis ticket lists with `lc-release` output for teams that track work in Mantis (needs `MANTIS_URL` and `MANTIS_TOKEN`, see [var](var.md)).
+For teams that track work in Mantis, the [Mantis](#mantis) module adds `mantis-release` (tickets between two refs) and `release-notes` (that list merged with `lc-release` output).
+
+## Mantis
+
+Module `source:mantis`, off by default. Needs `curl` and `jq`, plus `MANTIS_URL` and `MANTIS_TOKEN`, which `dotfiles modules` asks for when you enable it (see [var](var.md)). Choices open in `fzf` when it is installed, in a numbered list otherwise.
+
+| Command | What it does |
+|---|---|
+| `mantis [ID] [full]` | Show a ticket: fields, description, steps, additional information, its 5 latest notes (every note with `full`) and the attachment names |
+| `mantis-changes [ID]` | List every change of the ticket, oldest first |
+| `mantis-list` | Choose one of your open tickets and show it. Piped, it prints one tab-separated line per ticket: ID, status, project, summary |
+| `mantis-status [ID] [STATUS]` | Change the status. `STATUS` is a name or a label; without it, choose among those the workflow allows |
+| `mantis-assign [ID] [USER]` | Assign the ticket. `USER` is a user name or a full name, among the people who can be assigned in the project; without it, choose among the people on the ticket, or type a name |
+| `mantis-note [ID] [--public] [TEXT]` | Add a note from `TEXT`, stdin or `$EDITOR`. Private unless `--public`, which asks for confirmation |
+| `mantis-open [ID]` | Open the ticket in the browser |
+
+Without an ID, the commands use the number in the current branch name: `feat/`, `feature/`, `fix/`, `hotfix/` or `bugfix/` followed by the number, or the number first (`fix/12345-slug`, `12345-slug`). A single argument made of digits is always the ID. Quote the text of a note that starts with a number, and put `--` before one that starts with a dash.
+
+```console
+$ mantis 12345
+#12345  Cart total is wrong
+https://mantis.example.com/view.php?id=12345
+
+Status    assigned
+Priority  normal
+Project   Shop
+Reporter  Jane Doe
+Handler   Al Smith
+
+── Description ─────────────────────────────
+  The total ignores the discount.
+
+── Notes (7) ───────────────────────────────
+2 older note(s): mantis 12345 full
+
+Al Smith · 2026-12-14 15:40 · [private]
+  Reproduced on staging.
+...
+```
+
+```console
+$ mantis-status 12345 resolved
+✓ #12345 Cart total is wrong: assigned -> resolved
+$ git log -3 --oneline | mantis-note 12345
+✓ #12345 Cart total is wrong: private note added
+```
+
+In a script, a public note needs `DOTFILES_ASSUME=yes`. Exit status: `0` done, `1` failed or cancelled (nothing sent when you cancel), `2` wrong usage.
 
 ## smart-commit
 

@@ -1,0 +1,10 @@
+# Mantis tickets (mantis --help)
+alias mantis="$DF_DIR/ext/mantis.sh show"
+alias mantis-changes="$DF_DIR/ext/mantis.sh changes"
+alias mantis-list="$DF_DIR/ext/mantis.sh list"
+alias mantis-status="$DF_DIR/ext/mantis.sh status"
+alias mantis-assign="$DF_DIR/ext/mantis.sh assign"
+alias mantis-note="$DF_DIR/ext/mantis.sh note"
+alias mantis-open="$DF_DIR/ext/mantis.sh open"
+alias mantis-release="$DF_DIR/ext/mantis-release.sh"
+alias release-notes="$DF_DIR/ext/release-notes.sh"

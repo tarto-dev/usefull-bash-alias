@@ -5,7 +5,7 @@ DF_LEGACY_MODULES="omz:git omz:urltools omz:bgnotify omz-ext:zsh-autosuggestions
 source:aliases-system source:aliases-git source:aliases-macos source:aliases-linux
 source:functions-git source:functions-files source:functions-network source:functions-utils
 tool:fzf tool:zoxide tool:thefuck tool:lando script:eza script:bat script:welcome script:p10k
-omz-ext:zsh-history-enquirer source:lc-release source:smart-commit source:mantis-release"
+omz-ext:zsh-history-enquirer source:lc-release source:smart-commit source:mantis"
 
 # Manifest lines (comments and blanks stripped).
 _df_manifest() { grep -v '^[[:space:]]*\(#\|$\)' "$DF_DIR/modules.conf" 2>/dev/null; }
@@ -31,13 +31,14 @@ df_module_field() {
   done
 }
 
-df_modules_enabled() { cat "$DF_CONFIG/modules.enabled" 2>/dev/null; }
+# _df_ids FILE: the ids listed in FILE, a renamed module under its current id (same mapping in zsh/loader.zsh).
+_df_ids() { sed 's/^source:mantis-release$/source:mantis/' "$1" 2>/dev/null | awk '!seen[$0]++'; }
+
+df_modules_enabled() { _df_ids "$DF_CONFIG/modules.enabled"; }
 
 # One grep instead of one per id: this runs before the first prompt of every shell.
 df_modules_new() {
-  local known="$DF_CONFIG/modules.known"
-  [ -f "$known" ] || known=/dev/null
-  df_modules_available | grep -vxF -f "$known"
+  df_modules_available | grep -vxF -f <(_df_ids "$DF_CONFIG/modules.known")
   return 0
 }
 
@@ -76,8 +77,8 @@ _df_fzf_select() {
 # the manifest default only for ids never enabled and not yet known (fresh install, new modules).
 _df_prechecked() {
   if [ -f "$DF_CONFIG/modules.enabled" ]; then
-    grep -qxF -- "$1" "$DF_CONFIG/modules.enabled" && return 0
-    grep -qxF -- "$1" "$DF_CONFIG/modules.known" 2>/dev/null && return 1
+    df_modules_enabled | grep -qxF -- "$1" && return 0
+    _df_ids "$DF_CONFIG/modules.known" | grep -qxF -- "$1" && return 1
   fi
   [ "$(df_module_field "$1" default)" = on ]
 }
@@ -86,7 +87,7 @@ _df_prechecked() {
 # DOTFILES_ASSUME=defaults takes the proposed answers (what Enter gives). Returns 1 on cancel and
 # when there is nobody to ask (no TTY, no DOTFILES_ASSUME): nothing is changed then.
 df_modules_select() {
-  local mode=${1:---new} ids id chosen='' def desc on ordered n_on out rc
+  local mode=${1:---new} ids id chosen='' def desc on ordered n_on out rc f before after
   case "$mode" in --all) ids=$(df_modules_available) ;; --new) ids=$(df_modules_new) ;; *) df_err "Unknown option: %s (--all or --new)" "$mode"; return 2 ;; esac
   [ -n "$ids" ] || return 0
   if [ -z "${DOTFILES_ASSUME:-}" ] && ! df_is_tty; then
@@ -116,12 +117,21 @@ df_modules_select() {
   fi
 
   mkdir -p "$DF_CONFIG"
+  before=$(df_modules_enabled)
+  for f in "$DF_CONFIG/modules.enabled" "$DF_CONFIG/modules.known"; do
+    [ ! -f "$f" ] || { _df_ids "$f" > "$f.tmp" && mv "$f.tmp" "$f"; } # save renamed ids under their current name
+  done
   for id in $ids; do
     if printf '%s\n' "$chosen" | grep -qxF -- "$id"; then _df_list_add "$DF_CONFIG/modules.enabled" "$id"
     elif [ "$mode" = --all ]; then _df_list_remove "$DF_CONFIG/modules.enabled" "$id"; fi
     _df_list_add "$DF_CONFIG/modules.known" "$id"
   done
   [ -f "$DF_CONFIG/modules.enabled" ] || : > "$DF_CONFIG/modules.enabled"
+  after=$(df_modules_enabled)
+  # Subshell: a token file that cannot be written is reported, the module installs still run.
+  ( df_tokens_follow "$(printf '%s\n' "$before" | grep -vxF -f <(printf '%s\n' "$after"))" \
+    "$(printf '%s\n' "$after" | grep -vxF -f <(printf '%s\n' "$before"))" )
+  return 0
 }
 
 df_cmd__legacy_ids() {

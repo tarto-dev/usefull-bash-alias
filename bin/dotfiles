@@ -68,6 +68,16 @@ USAGE
   ssl-test <domain>                 Show SSL certificate validity dates
   isdown <url>                      Check if URL responds (HEAD request)
 
+  🎫 mantis
+  ─────────────────────────────────────────────────────────
+  mantis [id] [full]                Show a ticket, its last 5 notes or all
+  mantis-changes [id]               List every change of a ticket
+  mantis-list                       Pick one of my open tickets
+  mantis-status [id] [status]       Change the status
+  mantis-assign [id] [user]         Assign a ticket
+  mantis-note [id] [--public] [txt] Add a note, private by default
+  mantis-open [id]                  Open a ticket in the browser
+
   🔧 utils
   ─────────────────────────────────────────────────────────
   genpwd <length>                   Generate random alphanumeric password

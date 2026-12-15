@@ -213,14 +213,14 @@ df_cmd__post_update() {
   local rc
   df_link || { df_err "Cannot create the links in %s." "$HOME"; return 1; }
   df_ensure_local_files || { df_err "Cannot create the local files (~/.zshrc.local, ~/.gitconfig.local)."; return 1; }
+  df_modules_migrate # before the sync, which adds the keys of the enabled modules
   ( df_cmd_var sync ); rc=$?
   case "$rc" in
     0) ;;
     3) df_warn "Update continued despite the compromised values reported above." ;;
-    *) return 1 ;;
+    *) df_warn "Token file not initialised (run \"dotfiles var sync\" to retry)." ;;
   esac
-  # Module steps never fail the update.
-  df_modules_migrate
+  # Neither the tokens nor the module steps fail the update.
   df_modules_select_install --new || df_warn "Modules: nothing installed or partial install (\"dotfiles modules\" to resume)."
   return 0
 }

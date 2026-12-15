@@ -1,8 +1,12 @@
+# _df_off_keys: the token keys disabled with their module, one per line.
+_df_off_keys() { sed -n 's/^# dotfiles:off export \([A-Z0-9_]*\)=.*/\1/p' "$DF_TOKENS" 2>/dev/null; }
+
 # dotfiles wrapper: runs the CLI, then applies what only the current shell can do.
 dotfiles() {
   local before after rc enabled
+  local -a off off_before
   before=$(git -C "$DF_DIR" rev-parse HEAD 2>/dev/null)
-  [[ $1 == modules ]] && enabled=$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)
+  [[ $1 == modules ]] && enabled=$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null) off_before=(${(f)"$(_df_off_keys)"})
   "$DF_DIR/bin/dotfiles" "$@"; rc=$?
   [[ $1 == modules ]] || (( rc == 0 )) || return $rc
   case $1 in
@@ -10,7 +14,12 @@ dotfiles() {
       after=$(git -C "$DF_DIR" rev-parse HEAD 2>/dev/null)
       [[ -n $before && $before != $after && -o interactive ]] && exec zsh ;;
     modules)
-      [[ $enabled != "$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)" && -o interactive ]] && exec zsh ;;
+      if [[ $enabled != "$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)" && -o interactive ]]; then
+        # exec keeps the environment: drop the tokens this change disabled.
+        off=(${(f)"$(_df_off_keys)"}); off=(${off:|off_before})
+        (( $#off )) && unset $off
+        exec zsh
+      fi ;;
     uninstall) ;;  # never reload: the repo this shell would source may be gone
     var)
       case $2 in

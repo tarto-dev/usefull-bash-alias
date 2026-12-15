@@ -1,12 +1,16 @@
 # Template for the token file (~/.dotfiles-tokens, mode 600, outside the repository).
 # Completed by "dotfiles var sync"; values are typed with "dotfiles var add/update KEY".
-# "# dotfiles:public" right above a key: the value is not secret and skips the leak check.
+# Marker lines right above a key:
+#   "# dotfiles:public": the value is not secret and skips the leak check;
+#   "# dotfiles:modules source:a,tool:b": only wanted while one of these modules is enabled.
 
 # URL of the Mantis instance (e.g. https://mantis.example.com)
 # dotfiles:public
+# dotfiles:modules source:mantis
 export MANTIS_URL=''
 
 # Mantis API token. Create and revoke it in Mantis: "My account → API tokens".
+# dotfiles:modules source:mantis
 export MANTIS_TOKEN=''
 
 # Hugging Face token (pyannote transcription). Create and revoke: https://huggingface.co/settings/tokens
