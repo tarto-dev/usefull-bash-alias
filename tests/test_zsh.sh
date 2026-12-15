@@ -51,7 +51,7 @@ test_loader_reads_renamed_module() {
 " "both ids: loaded once"
   printf '%s\n' source:mantis-release > "$CFG/modules.enabled"
   local out; out=$(zsh -c 'source ~/.zshrc; alias' </dev/null 2>&1)
-  for a in mantis-release release-notes; do
+  for a in mantis mantis-changes mantis-list mantis-status mantis-assign mantis-note mantis-open mantis-release release-notes; do
     assert_contains "
 $out" "
 $a=" "alias $a"

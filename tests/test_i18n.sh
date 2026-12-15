@@ -13,10 +13,13 @@ _specs() { printf '%s' "$1" | sed 's/%%//g' | grep -oE '%[-0-9.]*[a-z]' | tr '\n
 
 # Literal messages passed to the translating helpers in the code, help rows and zsh hints included.
 _msgids() {
-  grep -rhoE 'df_(info|ok|warn|err|t|tr) "([^"\\]|\\.)*"' "$ROOT/lib" "$ROOT/bin" \
+  local f
+  grep -rhoE 'df_(info|ok|warn|err|t|tr) "([^"\\]|\\.)*"' "$ROOT/lib" "$ROOT/bin" "$ROOT/ext/mantis.sh" \
     | sed -E 's/^df_[a-z]+ "//; s/"$//; s/\\"/"/g; s/\\\$/$/g'
   grep -rhoE "(df_(t|tr)|_tr) '[^']*'" "$ROOT/lib" "$ROOT/bin" "$ROOT/ext" | sed -E "s/^[a-z_]+ '//; s/'\$//"
-  sed -n "/<<'USAGE'/,/^USAGE/p" "$ROOT/bin/dotfiles" | sed '1d;$d' | cut -d';' -f2
+  for f in bin/dotfiles ext/mantis.sh; do
+    sed -n "/<<'USAGE'/,/^USAGE/p" "$ROOT/$f" | sed '1d;$d' | cut -d';' -f2
+  done
   grep -hoE 'echo "[a-z][a-z ]+"; return 0' "$ROOT/lib/update.sh" | sed -E 's/^echo "//; s/"; return 0$//'
   grep -v '^#' "$ROOT/modules.conf" | grep '|' | cut -d'|' -f6
 }
