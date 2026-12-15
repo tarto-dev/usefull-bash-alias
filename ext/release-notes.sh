@@ -65,7 +65,7 @@ if [ ! -x "$MANTIS_SCRIPT" ] && [ -f "$MANTIS_SCRIPT" ]; then
   chmod +x "$MANTIS_SCRIPT" 2>/dev/null || true
 fi
 
-mantis_out="$("$MANTIS_SCRIPT" "$SOURCE" "$DEST" 2>/dev/null)"
+mantis_out="$("$MANTIS_SCRIPT" "$SOURCE" "$DEST")"
 
 # lc-release is a zsh function — source its definition non-interactively.
 LC_RELEASE_FN="$HOME/.dotfiles/functions/lc-release.zsh"

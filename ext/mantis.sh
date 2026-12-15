@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Mantis tickets from the terminal (MantisBT REST API). Aliases in mantis.zsh; bash 3.2 compatible.
-# Sourced, it only defines its functions.
+# mantis-release.sh sources it for its functions.
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 
 # Ticket text is written by outside people: every string printed goes through clean (drops terminal

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ext/mantis.sh against a stub curl: nothing leaves this machine.
+# ext/mantis.sh and ext/mantis-release.sh against a stub curl: nothing leaves this machine.
 here=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(dirname "$here")
 . "$here/assert.sh"
@@ -213,6 +213,8 @@ test_missing_configuration() {
   for v in MANTIS_URL MANTIS_TOKEN; do
     reset_log; OUT=$(unset $v; "$M" show 12345 2>&1); assert_eq 1 $? "$v unset -> 1"
     assert_contains "$OUT" "$v is not set. Run \"dotfiles var update $v\"" "$v: next step"
+    OUT=$(cd "$REPO"; unset $v; "$ROOT/ext/mantis-release.sh" HEAD HEAD 2>&1); assert_eq 1 $? "mantis-release without $v -> 1"
+    assert_contains "$OUT" "$v is not set. Run \"dotfiles var update $v\"" "mantis-release: same message"
   done
   OUT=$(MANTIS_URL=mantis.example.com "$M" show 12345 2>&1); assert_eq 1 $? "URL without a scheme refused"
   assert_contains "$OUT" "https://" "says why"; assert_eq "" "$(cat "$LOG/requests")" "nothing sent"
@@ -367,6 +369,16 @@ test_usage() {
   OUT=$("$M" 2>&1); assert_eq 0 $? "no command: overview"; assert_contains "$OUT" "mantis-status [ID] [STATUS]" "commands listed"
   OUT=$("$M" status --help 2>&1); assert_eq 0 $? "--help"; assert_contains "$OUT" "Exit status" "exit codes"
   run_m nope; assert_eq 2 "$RC" "unknown command -> 2"
+}
+
+test_mantis_release() {
+  git -C "$REPO" checkout -q -B base; git -C "$REPO" checkout -q -B rel
+  git -C "$REPO" commit -q --allow-empty -m 'fix: total (#12345)'
+  reset_log; OUT=$(cd "$REPO"; "$ROOT/ext/mantis-release.sh" rel base 2>&1); assert_eq 0 $? "works with MANTIS_URL set"
+  assert_contains "$OUT" "• #12345 - Cart ]0;pwntotal is wrong => https://mantis.example.com/view.php?id=12345" "ticket line"
+  assert_not_contains "$(cat "$LOG/argv")" "secret-1" "token not in argv"
+  STUB_CODE=404; export STUB_CODE; OUT=$(cd "$REPO"; "$ROOT/ext/mantis-release.sh" rel base 2>/dev/null); unset STUB_CODE
+  assert_contains "$OUT" "• #12345 - ⚠️" "unreachable ticket still listed"
 }
 
 run_tests
