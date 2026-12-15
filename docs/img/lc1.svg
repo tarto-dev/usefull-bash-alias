@@ -19,84 +19,84 @@
         font-weight: 700;
     }
 
-    .terminal-1153158469-matrix {
+    .terminal-544263971-matrix {
         font-family: Fira Code, monospace;
         font-size: 20px;
         line-height: 24.4px;
         font-variant-east-asian: full-width;
     }
 
-    .terminal-1153158469-title {
+    .terminal-544263971-title {
         font-size: 18px;
         font-weight: bold;
         font-family: arial;
     }
 
-    .terminal-1153158469-r1 { fill: #98a84b;font-weight: bold }
-.terminal-1153158469-r2 { fill: #c5c8c6 }
-.terminal-1153158469-r3 { fill: #68a0b3 }
-.terminal-1153158469-r4 { fill: #d0b344 }
-.terminal-1153158469-r5 { fill: #98a84b }
-.terminal-1153158469-r6 { fill: #cc555a;font-weight: bold }
+    .terminal-544263971-r1 { fill: #98a84b;font-weight: bold }
+.terminal-544263971-r2 { fill: #c5c8c6 }
+.terminal-544263971-r3 { fill: #68a0b3 }
+.terminal-544263971-r4 { fill: #d0b344 }
+.terminal-544263971-r5 { fill: #98a84b }
+.terminal-544263971-r6 { fill: #cc555a;font-weight: bold }
     </style>
 
     <defs>
-    <clipPath id="terminal-1153158469-clip-terminal">
+    <clipPath id="terminal-544263971-clip-terminal">
       <rect x="0" y="0" width="1609.3999999999999" height="267.4" />
     </clipPath>
-    <clipPath id="terminal-1153158469-line-0">
+    <clipPath id="terminal-544263971-line-0">
     <rect x="0" y="1.5" width="1610.4" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1153158469-line-1">
+<clipPath id="terminal-544263971-line-1">
     <rect x="0" y="25.9" width="1610.4" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1153158469-line-2">
+<clipPath id="terminal-544263971-line-2">
     <rect x="0" y="50.3" width="1610.4" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1153158469-line-3">
+<clipPath id="terminal-544263971-line-3">
     <rect x="0" y="74.7" width="1610.4" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1153158469-line-4">
+<clipPath id="terminal-544263971-line-4">
     <rect x="0" y="99.1" width="1610.4" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1153158469-line-5">
+<clipPath id="terminal-544263971-line-5">
     <rect x="0" y="123.5" width="1610.4" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1153158469-line-6">
+<clipPath id="terminal-544263971-line-6">
     <rect x="0" y="147.9" width="1610.4" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1153158469-line-7">
+<clipPath id="terminal-544263971-line-7">
     <rect x="0" y="172.3" width="1610.4" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1153158469-line-8">
+<clipPath id="terminal-544263971-line-8">
     <rect x="0" y="196.7" width="1610.4" height="24.65"/>
             </clipPath>
-<clipPath id="terminal-1153158469-line-9">
+<clipPath id="terminal-544263971-line-9">
     <rect x="0" y="221.1" width="1610.4" height="24.65"/>
             </clipPath>
     </defs>
 
-    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="1627" height="316.4" rx="8"/><text class="terminal-1153158469-title" fill="#c5c8c6" text-anchor="middle" x="813" y="27">lc1</text>
+    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="1627" height="316.4" rx="8"/><text class="terminal-544263971-title" fill="#c5c8c6" text-anchor="middle" x="813" y="27">lc1</text>
             <g transform="translate(26,22)">
             <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
             <circle cx="22" cy="0" r="7" fill="#febc2e"/>
             <circle cx="44" cy="0" r="7" fill="#28c840"/>
             </g>
         
-    <g transform="translate(9, 41)" clip-path="url(#terminal-1153158469-clip-terminal)">
+    <g transform="translate(9, 41)" clip-path="url(#terminal-544263971-clip-terminal)">
     
-    <g class="terminal-1153158469-matrix">
-    <text class="terminal-1153158469-r1" x="0" y="20" textLength="24.4" clip-path="url(#terminal-1153158469-line-0)">$&#160;</text><text class="terminal-1153158469-r1" x="24.4" y="20" textLength="36.6" clip-path="url(#terminal-1153158469-line-0)">lc1</text><text class="terminal-1153158469-r2" x="1610.4" y="20" textLength="12.2" clip-path="url(#terminal-1153158469-line-0)">
-</text><text class="terminal-1153158469-r3" x="0" y="44.4" textLength="85.4" clip-path="url(#terminal-1153158469-line-1)">67b804c</text><text class="terminal-1153158469-r4" x="97.6" y="44.4" textLength="97.6" clip-path="url(#terminal-1153158469-line-1)">Clara&#160;C.</text><text class="terminal-1153158469-r5" x="207.4" y="44.4" textLength="183" clip-path="url(#terminal-1153158469-line-1)">(9&#160;minutes&#160;ago)</text><text class="terminal-1153158469-r6" x="402.6" y="44.4" textLength="244" clip-path="url(#terminal-1153158469-line-1)">&#160;(HEAD,&#160;tag:&#160;v1.3.0)</text><text class="terminal-1153158469-r2" x="646.6" y="44.4" textLength="768.6" clip-path="url(#terminal-1153158469-line-1)">&#160;Merge&#160;pull&#160;request&#160;#19&#160;from&#160;claralicious/feat/doctor-brew-hint</text><text class="terminal-1153158469-r2" x="1610.4" y="44.4" textLength="12.2" clip-path="url(#terminal-1153158469-line-1)">
-</text><text class="terminal-1153158469-r3" x="0" y="68.8" textLength="85.4" clip-path="url(#terminal-1153158469-line-2)">1c79086</text><text class="terminal-1153158469-r4" x="97.6" y="68.8" textLength="170.8" clip-path="url(#terminal-1153158469-line-2)">Clara&#160;Cassinat</text><text class="terminal-1153158469-r5" x="280.6" y="68.8" textLength="195.2" clip-path="url(#terminal-1153158469-line-2)">(10&#160;minutes&#160;ago)</text><text class="terminal-1153158469-r2" x="475.8" y="68.8" textLength="732" clip-path="url(#terminal-1153158469-line-2)">&#160;&#160;💬&#160;feat(modules):&#160;say&#160;when&#160;brew&#160;is&#160;installed&#160;but&#160;not&#160;loaded</text><text class="terminal-1153158469-r2" x="1610.4" y="68.8" textLength="12.2" clip-path="url(#terminal-1153158469-line-2)">
-</text><text class="terminal-1153158469-r3" x="0" y="93.2" textLength="85.4" clip-path="url(#terminal-1153158469-line-3)">6389981</text><text class="terminal-1153158469-r4" x="97.6" y="93.2" textLength="97.6" clip-path="url(#terminal-1153158469-line-3)">Clara&#160;C.</text><text class="terminal-1153158469-r5" x="207.4" y="93.2" textLength="195.2" clip-path="url(#terminal-1153158469-line-3)">(25&#160;minutes&#160;ago)</text><text class="terminal-1153158469-r6" x="414.8" y="93.2" textLength="170.8" clip-path="url(#terminal-1153158469-line-3)">&#160;(tag:&#160;v1.2.0)</text><text class="terminal-1153158469-r2" x="585.6" y="93.2" textLength="744.2" clip-path="url(#terminal-1153158469-line-3)">&#160;Merge&#160;pull&#160;request&#160;#18&#160;from&#160;claralicious/feat/modules-doctor</text><text class="terminal-1153158469-r2" x="1610.4" y="93.2" textLength="12.2" clip-path="url(#terminal-1153158469-line-3)">
-</text><text class="terminal-1153158469-r3" x="0" y="117.6" textLength="85.4" clip-path="url(#terminal-1153158469-line-4)">1a0ab14</text><text class="terminal-1153158469-r4" x="97.6" y="117.6" textLength="170.8" clip-path="url(#terminal-1153158469-line-4)">Clara&#160;Cassinat</text><text class="terminal-1153158469-r5" x="280.6" y="117.6" textLength="195.2" clip-path="url(#terminal-1153158469-line-4)">(33&#160;minutes&#160;ago)</text><text class="terminal-1153158469-r2" x="475.8" y="117.6" textLength="561.2" clip-path="url(#terminal-1153158469-line-4)">&#160;&#160;✨&#160;feat(modules):&#160;add&#160;doctor&#160;and&#160;fix&#160;commands</text><text class="terminal-1153158469-r2" x="1610.4" y="117.6" textLength="12.2" clip-path="url(#terminal-1153158469-line-4)">
-</text><text class="terminal-1153158469-r3" x="0" y="142" textLength="85.4" clip-path="url(#terminal-1153158469-line-5)">c8a5622</text><text class="terminal-1153158469-r4" x="97.6" y="142" textLength="170.8" clip-path="url(#terminal-1153158469-line-5)">Clara&#160;Cassinat</text><text class="terminal-1153158469-r5" x="280.6" y="142" textLength="195.2" clip-path="url(#terminal-1153158469-line-5)">(33&#160;minutes&#160;ago)</text><text class="terminal-1153158469-r2" x="475.8" y="142" textLength="780.8" clip-path="url(#terminal-1153158469-line-5)">&#160;&#160;🐛&#160;fix(modules):&#160;install&#160;enabled&#160;modules&#160;that&#160;are&#160;still&#160;missing</text><text class="terminal-1153158469-r2" x="1610.4" y="142" textLength="12.2" clip-path="url(#terminal-1153158469-line-5)">
-</text><text class="terminal-1153158469-r3" x="0" y="166.4" textLength="85.4" clip-path="url(#terminal-1153158469-line-6)">935edc5</text><text class="terminal-1153158469-r4" x="97.6" y="166.4" textLength="170.8" clip-path="url(#terminal-1153158469-line-6)">Clara&#160;Cassinat</text><text class="terminal-1153158469-r5" x="280.6" y="166.4" textLength="195.2" clip-path="url(#terminal-1153158469-line-6)">(76&#160;minutes&#160;ago)</text><text class="terminal-1153158469-r6" x="488" y="166.4" textLength="170.8" clip-path="url(#terminal-1153158469-line-6)">&#160;(tag:&#160;v1.1.1)</text><text class="terminal-1153158469-r2" x="658.8" y="166.4" textLength="683.2" clip-path="url(#terminal-1153158469-line-6)">&#160;🔧&#160;chore:&#160;point&#160;install&#160;URLs&#160;to&#160;the&#160;claralicious&#160;account</text><text class="terminal-1153158469-r2" x="1610.4" y="166.4" textLength="12.2" clip-path="url(#terminal-1153158469-line-6)">
-</text><text class="terminal-1153158469-r3" x="0" y="190.8" textLength="85.4" clip-path="url(#terminal-1153158469-line-7)">e4ed32a</text><text class="terminal-1153158469-r4" x="97.6" y="190.8" textLength="170.8" clip-path="url(#terminal-1153158469-line-7)">Clara&#160;Cassinat</text><text class="terminal-1153158469-r5" x="280.6" y="190.8" textLength="195.2" clip-path="url(#terminal-1153158469-line-7)">(86&#160;minutes&#160;ago)</text><text class="terminal-1153158469-r6" x="488" y="190.8" textLength="170.8" clip-path="url(#terminal-1153158469-line-7)">&#160;(tag:&#160;v1.1.0)</text><text class="terminal-1153158469-r2" x="658.8" y="190.8" textLength="805.2" clip-path="url(#terminal-1153158469-line-7)">&#160;📝&#160;docs(readme):&#160;document&#160;uninstall&#160;safeguards&#160;and&#160;DOTFILES_ASSUME</text><text class="terminal-1153158469-r2" x="1610.4" y="190.8" textLength="12.2" clip-path="url(#terminal-1153158469-line-7)">
-</text><text class="terminal-1153158469-r3" x="0" y="215.2" textLength="85.4" clip-path="url(#terminal-1153158469-line-8)">41f7af2</text><text class="terminal-1153158469-r4" x="97.6" y="215.2" textLength="170.8" clip-path="url(#terminal-1153158469-line-8)">Clara&#160;Cassinat</text><text class="terminal-1153158469-r5" x="280.6" y="215.2" textLength="195.2" clip-path="url(#terminal-1153158469-line-8)">(86&#160;minutes&#160;ago)</text><text class="terminal-1153158469-r2" x="475.8" y="215.2" textLength="744.2" clip-path="url(#terminal-1153158469-line-8)">&#160;&#160;✅&#160;test(zsh):&#160;make&#160;the&#160;uninstall&#160;no-reload&#160;test&#160;able&#160;to&#160;fail</text><text class="terminal-1153158469-r2" x="1610.4" y="215.2" textLength="12.2" clip-path="url(#terminal-1153158469-line-8)">
-</text><text class="terminal-1153158469-r3" x="0" y="239.6" textLength="85.4" clip-path="url(#terminal-1153158469-line-9)">87090a1</text><text class="terminal-1153158469-r4" x="97.6" y="239.6" textLength="170.8" clip-path="url(#terminal-1153158469-line-9)">Clara&#160;Cassinat</text><text class="terminal-1153158469-r5" x="280.6" y="239.6" textLength="195.2" clip-path="url(#terminal-1153158469-line-9)">(86&#160;minutes&#160;ago)</text><text class="terminal-1153158469-r2" x="475.8" y="239.6" textLength="829.6" clip-path="url(#terminal-1153158469-line-9)">&#160;&#160;🐛&#160;fix(uninstall):&#160;protect&#160;untracked&#160;files,&#160;harden&#160;the&#160;delete&#160;guard</text><text class="terminal-1153158469-r2" x="1610.4" y="239.6" textLength="12.2" clip-path="url(#terminal-1153158469-line-9)">
-</text><text class="terminal-1153158469-r3" x="0" y="264" textLength="85.4" clip-path="url(#terminal-1153158469-line-10)">7f39850</text><text class="terminal-1153158469-r4" x="97.6" y="264" textLength="170.8" clip-path="url(#terminal-1153158469-line-10)">Clara&#160;Cassinat</text><text class="terminal-1153158469-r5" x="280.6" y="264" textLength="158.6" clip-path="url(#terminal-1153158469-line-10)">(2&#160;hours&#160;ago)</text><text class="terminal-1153158469-r2" x="439.2" y="264" textLength="549" clip-path="url(#terminal-1153158469-line-10)">&#160;&#160;📝&#160;docs(readme):&#160;document&#160;dotfiles&#160;uninstall</text><text class="terminal-1153158469-r2" x="1610.4" y="264" textLength="12.2" clip-path="url(#terminal-1153158469-line-10)">
+    <g class="terminal-544263971-matrix">
+    <text class="terminal-544263971-r1" x="0" y="20" textLength="24.4" clip-path="url(#terminal-544263971-line-0)">$&#160;</text><text class="terminal-544263971-r1" x="24.4" y="20" textLength="36.6" clip-path="url(#terminal-544263971-line-0)">lc1</text><text class="terminal-544263971-r2" x="1610.4" y="20" textLength="12.2" clip-path="url(#terminal-544263971-line-0)">
+</text><text class="terminal-544263971-r3" x="0" y="44.4" textLength="85.4" clip-path="url(#terminal-544263971-line-1)">67b804c</text><text class="terminal-544263971-r4" x="97.6" y="44.4" textLength="146.4" clip-path="url(#terminal-544263971-line-1)">Claralicious</text><text class="terminal-544263971-r5" x="256.2" y="44.4" textLength="183" clip-path="url(#terminal-544263971-line-1)">(9&#160;minutes&#160;ago)</text><text class="terminal-544263971-r6" x="451.4" y="44.4" textLength="244" clip-path="url(#terminal-544263971-line-1)">&#160;(HEAD,&#160;tag:&#160;v1.3.0)</text><text class="terminal-544263971-r2" x="695.4" y="44.4" textLength="768.6" clip-path="url(#terminal-544263971-line-1)">&#160;Merge&#160;pull&#160;request&#160;#19&#160;from&#160;claralicious/feat/doctor-brew-hint</text><text class="terminal-544263971-r2" x="1610.4" y="44.4" textLength="12.2" clip-path="url(#terminal-544263971-line-1)">
+</text><text class="terminal-544263971-r3" x="0" y="68.8" textLength="85.4" clip-path="url(#terminal-544263971-line-2)">1c79086</text><text class="terminal-544263971-r4" x="97.6" y="68.8" textLength="146.4" clip-path="url(#terminal-544263971-line-2)">Claralicious</text><text class="terminal-544263971-r5" x="256.2" y="68.8" textLength="195.2" clip-path="url(#terminal-544263971-line-2)">(10&#160;minutes&#160;ago)</text><text class="terminal-544263971-r2" x="451.4" y="68.8" textLength="732" clip-path="url(#terminal-544263971-line-2)">&#160;&#160;💬&#160;feat(modules):&#160;say&#160;when&#160;brew&#160;is&#160;installed&#160;but&#160;not&#160;loaded</text><text class="terminal-544263971-r2" x="1610.4" y="68.8" textLength="12.2" clip-path="url(#terminal-544263971-line-2)">
+</text><text class="terminal-544263971-r3" x="0" y="93.2" textLength="85.4" clip-path="url(#terminal-544263971-line-3)">6389981</text><text class="terminal-544263971-r4" x="97.6" y="93.2" textLength="146.4" clip-path="url(#terminal-544263971-line-3)">Claralicious</text><text class="terminal-544263971-r5" x="256.2" y="93.2" textLength="195.2" clip-path="url(#terminal-544263971-line-3)">(25&#160;minutes&#160;ago)</text><text class="terminal-544263971-r6" x="463.6" y="93.2" textLength="170.8" clip-path="url(#terminal-544263971-line-3)">&#160;(tag:&#160;v1.2.0)</text><text class="terminal-544263971-r2" x="634.4" y="93.2" textLength="744.2" clip-path="url(#terminal-544263971-line-3)">&#160;Merge&#160;pull&#160;request&#160;#18&#160;from&#160;claralicious/feat/modules-doctor</text><text class="terminal-544263971-r2" x="1610.4" y="93.2" textLength="12.2" clip-path="url(#terminal-544263971-line-3)">
+</text><text class="terminal-544263971-r3" x="0" y="117.6" textLength="85.4" clip-path="url(#terminal-544263971-line-4)">1a0ab14</text><text class="terminal-544263971-r4" x="97.6" y="117.6" textLength="146.4" clip-path="url(#terminal-544263971-line-4)">Claralicious</text><text class="terminal-544263971-r5" x="256.2" y="117.6" textLength="195.2" clip-path="url(#terminal-544263971-line-4)">(33&#160;minutes&#160;ago)</text><text class="terminal-544263971-r2" x="451.4" y="117.6" textLength="561.2" clip-path="url(#terminal-544263971-line-4)">&#160;&#160;✨&#160;feat(modules):&#160;add&#160;doctor&#160;and&#160;fix&#160;commands</text><text class="terminal-544263971-r2" x="1610.4" y="117.6" textLength="12.2" clip-path="url(#terminal-544263971-line-4)">
+</text><text class="terminal-544263971-r3" x="0" y="142" textLength="85.4" clip-path="url(#terminal-544263971-line-5)">c8a5622</text><text class="terminal-544263971-r4" x="97.6" y="142" textLength="146.4" clip-path="url(#terminal-544263971-line-5)">Claralicious</text><text class="terminal-544263971-r5" x="256.2" y="142" textLength="195.2" clip-path="url(#terminal-544263971-line-5)">(33&#160;minutes&#160;ago)</text><text class="terminal-544263971-r2" x="451.4" y="142" textLength="780.8" clip-path="url(#terminal-544263971-line-5)">&#160;&#160;🐛&#160;fix(modules):&#160;install&#160;enabled&#160;modules&#160;that&#160;are&#160;still&#160;missing</text><text class="terminal-544263971-r2" x="1610.4" y="142" textLength="12.2" clip-path="url(#terminal-544263971-line-5)">
+</text><text class="terminal-544263971-r3" x="0" y="166.4" textLength="85.4" clip-path="url(#terminal-544263971-line-6)">935edc5</text><text class="terminal-544263971-r4" x="97.6" y="166.4" textLength="146.4" clip-path="url(#terminal-544263971-line-6)">Claralicious</text><text class="terminal-544263971-r5" x="256.2" y="166.4" textLength="195.2" clip-path="url(#terminal-544263971-line-6)">(76&#160;minutes&#160;ago)</text><text class="terminal-544263971-r6" x="463.6" y="166.4" textLength="170.8" clip-path="url(#terminal-544263971-line-6)">&#160;(tag:&#160;v1.1.1)</text><text class="terminal-544263971-r2" x="634.4" y="166.4" textLength="683.2" clip-path="url(#terminal-544263971-line-6)">&#160;🔧&#160;chore:&#160;point&#160;install&#160;URLs&#160;to&#160;the&#160;claralicious&#160;account</text><text class="terminal-544263971-r2" x="1610.4" y="166.4" textLength="12.2" clip-path="url(#terminal-544263971-line-6)">
+</text><text class="terminal-544263971-r3" x="0" y="190.8" textLength="85.4" clip-path="url(#terminal-544263971-line-7)">e4ed32a</text><text class="terminal-544263971-r4" x="97.6" y="190.8" textLength="146.4" clip-path="url(#terminal-544263971-line-7)">Claralicious</text><text class="terminal-544263971-r5" x="256.2" y="190.8" textLength="195.2" clip-path="url(#terminal-544263971-line-7)">(86&#160;minutes&#160;ago)</text><text class="terminal-544263971-r6" x="463.6" y="190.8" textLength="170.8" clip-path="url(#terminal-544263971-line-7)">&#160;(tag:&#160;v1.1.0)</text><text class="terminal-544263971-r2" x="634.4" y="190.8" textLength="805.2" clip-path="url(#terminal-544263971-line-7)">&#160;📝&#160;docs(readme):&#160;document&#160;uninstall&#160;safeguards&#160;and&#160;DOTFILES_ASSUME</text><text class="terminal-544263971-r2" x="1610.4" y="190.8" textLength="12.2" clip-path="url(#terminal-544263971-line-7)">
+</text><text class="terminal-544263971-r3" x="0" y="215.2" textLength="85.4" clip-path="url(#terminal-544263971-line-8)">41f7af2</text><text class="terminal-544263971-r4" x="97.6" y="215.2" textLength="146.4" clip-path="url(#terminal-544263971-line-8)">Claralicious</text><text class="terminal-544263971-r5" x="256.2" y="215.2" textLength="195.2" clip-path="url(#terminal-544263971-line-8)">(86&#160;minutes&#160;ago)</text><text class="terminal-544263971-r2" x="451.4" y="215.2" textLength="744.2" clip-path="url(#terminal-544263971-line-8)">&#160;&#160;✅&#160;test(zsh):&#160;make&#160;the&#160;uninstall&#160;no-reload&#160;test&#160;able&#160;to&#160;fail</text><text class="terminal-544263971-r2" x="1610.4" y="215.2" textLength="12.2" clip-path="url(#terminal-544263971-line-8)">
+</text><text class="terminal-544263971-r3" x="0" y="239.6" textLength="85.4" clip-path="url(#terminal-544263971-line-9)">87090a1</text><text class="terminal-544263971-r4" x="97.6" y="239.6" textLength="146.4" clip-path="url(#terminal-544263971-line-9)">Claralicious</text><text class="terminal-544263971-r5" x="256.2" y="239.6" textLength="195.2" clip-path="url(#terminal-544263971-line-9)">(86&#160;minutes&#160;ago)</text><text class="terminal-544263971-r2" x="451.4" y="239.6" textLength="829.6" clip-path="url(#terminal-544263971-line-9)">&#160;&#160;🐛&#160;fix(uninstall):&#160;protect&#160;untracked&#160;files,&#160;harden&#160;the&#160;delete&#160;guard</text><text class="terminal-544263971-r2" x="1610.4" y="239.6" textLength="12.2" clip-path="url(#terminal-544263971-line-9)">
+</text><text class="terminal-544263971-r3" x="0" y="264" textLength="85.4" clip-path="url(#terminal-544263971-line-10)">7f39850</text><text class="terminal-544263971-r4" x="97.6" y="264" textLength="146.4" clip-path="url(#terminal-544263971-line-10)">Claralicious</text><text class="terminal-544263971-r5" x="256.2" y="264" textLength="158.6" clip-path="url(#terminal-544263971-line-10)">(2&#160;hours&#160;ago)</text><text class="terminal-544263971-r2" x="414.8" y="264" textLength="549" clip-path="url(#terminal-544263971-line-10)">&#160;&#160;📝&#160;docs(readme):&#160;document&#160;dotfiles&#160;uninstall</text><text class="terminal-544263971-r2" x="1610.4" y="264" textLength="12.2" clip-path="url(#terminal-544263971-line-10)">
 </text>
     </g>
     </g>
