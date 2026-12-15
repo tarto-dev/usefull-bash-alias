@@ -41,7 +41,7 @@ _df_current_version() { _df_git describe --tags --abbrev=0 HEAD 2>/dev/null || _
 # _df_show_release TAG: current → new, then the changelog.
 _df_show_release() {
   local log
-  df_info "Nouvelle version des dotfiles : $(_df_current_version) → $1"
+  df_info "New dotfiles version: %s → %s" "$(_df_current_version)" "$1"
   log=$(_df_git log --oneline "HEAD..refs/tags/$1")
   [ -n "$log" ] || log=$(_df_git tag -l --format='%(contents)' "$1")
   printf '%s\n' "$log" | sed 's/^/  /'
@@ -64,20 +64,20 @@ df_cmd__first_prompt() {
   df_is_tty || [ -n "${DOTFILES_ASSUME:-}" ] || return 0
   df_modules_migrate
   if [ -n "$(df_modules_new)" ]; then
-    df_info "Nouveaux modules disponibles"
-    df_modules_select_install --new || df_warn "Modules : rien d'installé ou installation partielle (« dotfiles modules » pour reprendre)."
+    df_info "New modules available"
+    df_modules_select_install --new || df_warn "Modules: nothing installed or partial install (\"dotfiles modules\" to resume)."
   fi
   tag=$(df_release_available) || return 0
   now=$(date +%s); snooze=$(_df_state_get snooze_until)
   [ "$now" -ge "${snooze:-0}" ] || return 0
   reason=$(_df_update_blocker)
   if [ -n "$reason" ]; then
-    df_info "Release $tag disponible (mise à jour impossible : $reason)"
+    df_info "Release %s available (cannot update: %s)" "$tag" "$(df_tr "$reason")"
     _df_state_set snooze_until $((now + $(_df_interval)))
     return 0
   fi
   _df_show_release "$tag"
-  printf 'Mettre à jour maintenant ? [o/N/p=plus tard] ' >&2
+  printf '%s ' "$(df_tr 'Update now? [y/N/l=later]')" >&2
   case "${DOTFILES_ASSUME:-}" in
     yes) ans=o ;; no) ans=n ;; later) ans=p ;;
     *) ans= ;;
@@ -85,7 +85,7 @@ df_cmd__first_prompt() {
   if [ -n "$ans" ]; then printf '%s\n' "$ans" >&2; elif df_is_tty; then read -r ans </dev/tty; else printf '\n' >&2; fi
   case "$ans" in
     o|O|oui|y|Y|yes) ( df_cmd_update --yes ) ;;
-    p|P|plus*|later) _df_state_set snooze_until $((now + $(_df_interval))); df_info "D'accord, je reproposerai plus tard." ;;
+    p|P|plus*|l|L|later) _df_state_set snooze_until $((now + $(_df_interval))); df_info "OK, I will ask again later." ;;
   esac
   return 0
 }
@@ -93,22 +93,22 @@ df_cmd__first_prompt() {
 # _df_tree_clean: tracked changes and untracked files (outside .gitignore) both count.
 _df_tree_clean() {
   local st
-  st=$(_df_git status --porcelain --untracked-files=normal) || { df_err "$DF_DIR n'est pas un dépôt git lisible : vérifiez DOTFILES_DIR."; return 1; }
+  st=$(_df_git status --porcelain --untracked-files=normal) || { df_err "%s is not a readable git repository: check DOTFILES_DIR." "$DF_DIR"; return 1; }
   [ -z "$st" ] && return 0
-  df_err "Le dépôt $DF_DIR a des modifications non commitées :"
+  df_err "The repository %s has uncommitted changes:" "$DF_DIR"
   printf '%s\n' "$st" | sed 's/^/  /' >&2
-  df_err "Commitez-les ou mettez-les de côté, puis relancez. Rien n'a été modifié."
+  df_err "Commit or stash them, then run again. Nothing changed."
   return 1
 }
 
 # _df_update_blocker: one line saying why an update cannot run now, nothing when it can.
 _df_update_blocker() {
   local st
-  st=$(_df_git status --porcelain --untracked-files=normal 2>/dev/null) || { echo "dépôt git illisible"; return 0; }
-  [ -z "$st" ] || { echo "modifications non commitées"; return 0; }
-  _df_git symbolic-ref -q HEAD >/dev/null || { echo "HEAD détachée"; return 0; }
+  st=$(_df_git status --porcelain --untracked-files=normal 2>/dev/null) || { echo "unreadable git repository"; return 0; }
+  [ -z "$st" ] || { echo "uncommitted changes"; return 0; }
+  _df_git symbolic-ref -q HEAD >/dev/null || { echo "detached HEAD"; return 0; }
   if _df_git rev-parse -q --verify '@{u}' >/dev/null 2>&1 && [ -n "$(_df_git rev-list -n 1 '@{u}..HEAD')" ]; then
-    echo "commits locaux non poussés"
+    echo "unpushed local commits"
   fi
 }
 
@@ -116,14 +116,14 @@ _df_update_preconditions() {
   local reason
   reason=$(_df_update_blocker)
   [ -n "$reason" ] || return 0
-  df_err "Mise à jour impossible : $reason dans $DF_DIR. Rien n'a été modifié."
+  df_err "Cannot update: %s in %s. Nothing changed." "$(df_tr "$reason")" "$DF_DIR"
   case "$reason" in
-    modif*) _df_git status --short --untracked-files=normal | sed 's/^/  /' >&2
-            df_err "Commitez-les ou mettez-les de côté, puis relancez." ;;
-    HEAD*) df_err "Revenez sur une branche (git switch master) puis relancez." ;;
-    commits*) _df_git log --oneline '@{u}..HEAD' | sed 's/^/  /' >&2
-              df_err "Poussez-les (git push) puis relancez." ;;
-    *) df_err "Vérifiez DOTFILES_DIR." ;;
+    uncommitted*) _df_git status --short --untracked-files=normal | sed 's/^/  /' >&2
+            df_err "Commit or stash them, then run again." ;;
+    detached*) df_err "Switch back to a branch (git switch master), then run again." ;;
+    unpushed*) _df_git log --oneline '@{u}..HEAD' | sed 's/^/  /' >&2
+              df_err "Push them (git push), then run again." ;;
+    *) df_err "Check DOTFILES_DIR." ;;
   esac
   return 1
 }
@@ -162,7 +162,7 @@ _df_keep_current() {
   diff -r -q "$1" "$2" >/dev/null 2>&1 && return 0
   [ ! -e "$dest" ] || dest="$dest-$(date +%Y%m%d-%H%M%S)"
   cp -RL "$1" "$dest" && chmod -R go-rwx "$dest" || return 1
-  df_warn "État actuel de $1 conservé dans $dest"
+  df_warn "Current state of %s kept in %s" "$1" "$dest"
 }
 
 # _df_restore BACKUP_DIR: put back the copied files, keeping what changed since the backup.
@@ -187,40 +187,41 @@ df_cmd_rollback() {
   [ -z "$bk" ] || [ -d "$bk" ] || bk="$(_df_backups_dir)/$bk"
   [ -n "$bk" ] || bk=$(_df_latest_backup)
   if [ -z "$bk" ] || [ ! -f "$bk/sha" ]; then
-    df_err "Aucune sauvegarde trouvée${bk:+ dans $bk} : rien à restaurer. Une sauvegarde est créée à chaque « dotfiles update »."
+    if [ -n "$bk" ]; then df_err "No backup found in %s: nothing to restore. Each \"dotfiles update\" creates one." "$bk"
+    else df_err "No backup found: nothing to restore. Each \"dotfiles update\" creates one."; fi
     exit 1
   fi
   sha=$(cat "$bk/sha"); short=$(_df_git rev-parse --short "$sha" 2>/dev/null || printf '%s' "$sha")
   _df_tree_clean || exit 1
   _df_git merge-base --is-ancestor "$sha" HEAD 2>/dev/null \
-    || { df_err "Le commit sauvegardé $short n'est pas un ancêtre de HEAD : retour arrière refusé (des commits seraient perdus)."; exit 1; }
+    || { df_err "The saved commit %s is not an ancestor of HEAD: rollback refused (commits would be lost)." "$short"; exit 1; }
   lost=$(_df_git log --oneline "$sha..HEAD" --not --remotes --tags)
   if [ -n "$lost" ]; then
-    df_err "Ces commits n'existent qu'ici et seraient perdus par le retour arrière :"
+    df_err "These commits exist only here and would be lost by the rollback:"
     printf '%s\n' "$lost" | sed 's/^/  /' >&2
-    df_err "Poussez-les (git push) ou déplacez-les sur une autre branche, puis relancez. Rien n'a été modifié."
+    df_err "Push them (git push) or move them to another branch, then run again. Nothing changed."
     exit 1
   fi
-  _df_git reset --hard --quiet "$sha" || { df_err "git reset a échoué dans $DF_DIR (voir le message ci-dessus)."; exit 1; }
-  _df_restore "$bk" || df_warn "Restauration incomplète des fichiers : copies disponibles dans $bk"
-  df_ok "Retour à $short"
+  _df_git reset --hard --quiet "$sha" || { df_err "git reset failed in %s (see the message above)." "$DF_DIR"; exit 1; }
+  _df_restore "$bk" || df_warn "Incomplete file restore: copies available in %s" "$bk"
+  df_ok "Back to %s" "$short"
 }
 
 # Internal, run by `update` from the NEW checkout right after the merge, so the steps use the
 # released code. Contract kept across versions: non-zero = the update failed and is rolled back.
 df_cmd__post_update() {
   local rc
-  df_link || { df_err "Impossible de créer les liens dans $HOME."; return 1; }
-  df_ensure_local_files || { df_err "Impossible de créer les fichiers locaux (~/.zshrc.local, ~/.gitconfig.local)."; return 1; }
+  df_link || { df_err "Cannot create the links in %s." "$HOME"; return 1; }
+  df_ensure_local_files || { df_err "Cannot create the local files (~/.zshrc.local, ~/.gitconfig.local)."; return 1; }
   ( df_cmd_var sync ); rc=$?
   case "$rc" in
     0) ;;
-    3) df_warn "Mise à jour poursuivie malgré les valeurs compromises signalées ci-dessus." ;;
+    3) df_warn "Update continued despite the compromised values reported above." ;;
     *) return 1 ;;
   esac
   # Module steps never fail the update.
   df_modules_migrate
-  df_modules_select_install --new || df_warn "Modules : rien d'installé ou installation partielle (« dotfiles modules » pour reprendre)."
+  df_modules_select_install --new || df_warn "Modules: nothing installed or partial install (\"dotfiles modules\" to resume)."
   return 0
 }
 
@@ -228,7 +229,7 @@ df_cmd__post_update() {
 # 2 = the merge itself failed: HEAD was not moved by us, so there is nothing to roll back.
 _df_apply_update() {
   _df_git merge --ff-only --quiet "refs/tags/$1" || return 2
-  if [ -n "${DOTFILES_TEST_FAIL_AFTER_MERGE:-}" ]; then df_err "Échec simulé après le merge (DOTFILES_TEST_FAIL_AFTER_MERGE)."; return 1; fi
+  if [ -n "${DOTFILES_TEST_FAIL_AFTER_MERGE:-}" ]; then df_err "Simulated failure after the merge (DOTFILES_TEST_FAIL_AFTER_MERGE)."; return 1; fi
   "$DF_DIR/bin/dotfiles" _post-update
 }
 
@@ -236,54 +237,54 @@ df_cmd_update() {
   local yes= tag bk rc
   case "${1:-}" in
     '') ;; --yes|-y) yes=1 ;;
-    *) df_err "Option inconnue : $1. Usage : dotfiles update [--yes]"; exit 2 ;;
+    *) df_err "Unknown option: %s. Usage: dotfiles update [--yes]" "$1"; exit 2 ;;
   esac
   _df_git fetch --tags --quiet origin \
-    || { df_err "git fetch a échoué : dépôt distant injoignable. Vérifiez le réseau puis relancez « dotfiles update »."; exit 1; }
+    || { df_err "git fetch failed: remote unreachable. Check the network, then run \"dotfiles update\" again."; exit 1; }
   _df_update_preconditions || exit 1
-  if ! tag=$(df_release_available); then df_ok "Déjà à jour ($(_df_current_version))."; exit 0; fi
+  if ! tag=$(df_release_available); then df_ok "Already up to date (%s)." "$(_df_current_version)"; exit 0; fi
   _df_show_release "$tag"
   if [ -z "$yes" ]; then
     if ! df_is_tty && [ -z "${DOTFILES_ASSUME:-}" ]; then
-      df_err "Pas de terminal pour confirmer : relancez avec « dotfiles update --yes ». Rien n'a été modifié."; exit 1
+      df_err "No terminal to confirm: run again with \"dotfiles update --yes\". Nothing changed."; exit 1
     fi
-    df_confirm "Mettre à jour vers $tag ?" n || { df_info "Annulé, rien n'a été modifié."; exit 0; }
+    df_confirm "$(df_t "Update to %s?" "$tag")" n || { df_info "Cancelled, nothing changed."; exit 0; }
   fi
-  bk=$(df_backup) || { df_err "Sauvegarde impossible dans $(_df_backups_dir) : mise à jour annulée, rien n'a été modifié."; exit 1; }
+  bk=$(df_backup) || { df_err "Cannot write a backup in %s: update cancelled, nothing changed." "$(_df_backups_dir)"; exit 1; }
   _df_apply_update "$tag"; rc=$?
   if [ "$rc" -eq 2 ]; then
     # Rolling back here could undo an update another terminal just made (index.lock race).
-    df_err "git merge vers $tag a échoué (voir le message ci-dessus) : vérifiez « git status » dans $DF_DIR, puis relancez « dotfiles update »."
+    df_err "git merge to %s failed (see the message above): check \"git status\" in %s, then run \"dotfiles update\" again." "$tag" "$DF_DIR"
     exit 1
   elif [ "$rc" -ne 0 ]; then
-    df_err "Échec de la mise à jour vers $tag : retour automatique à l'état précédent."
-    ( df_cmd_rollback "$bk" ) || df_err "Le retour automatique a échoué : lancez « dotfiles rollback $bk »."
+    df_err "Update to %s failed: rolling back to the previous state." "$tag"
+    ( df_cmd_rollback "$bk" ) || df_err "The automatic rollback failed: run \"dotfiles rollback %s\"." "$bk"
     exit 1
   fi
-  df_ok "Dotfiles à jour : $tag (sauvegarde : $bk)."
+  df_ok "Dotfiles updated: %s (backup: %s)." "$tag" "$bk"
 }
 
 df_cmd_release() {
   local v=${1:-} tag prev log
   v=${v#v}
   printf '%s\n' "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
-    || { df_err "Version invalide : « ${1:-} ». Format attendu : X.Y.Z (ex. dotfiles release 1.2.0)."; exit 2; }
+    || { df_err "Invalid version: \"%s\". Expected format: X.Y.Z (e.g. dotfiles release 1.2.0)." "${1:-}"; exit 2; }
   tag=v$v; prev=$(df_latest_tag)
-  if [ -n "$prev" ] && ! df_semver_gt "$tag" "$prev"; then df_err "$tag doit être supérieure à la dernière release $prev."; exit 1; fi
+  if [ -n "$prev" ] && ! df_semver_gt "$tag" "$prev"; then df_err "%s must be greater than the latest release %s." "$tag" "$prev"; exit 1; fi
   _df_tree_clean || exit 1
   _df_git rev-parse -q --verify '@{u}' >/dev/null 2>&1 \
-    || { df_err "La branche courante n'a pas d'amont : poussez-la d'abord (git push -u origin HEAD)."; exit 1; }
+    || { df_err "The current branch has no upstream: push it first (git push -u origin HEAD)."; exit 1; }
   [ "$(_df_git rev-parse '@{u}')" = "$(_df_git rev-parse HEAD)" ] \
-    || { df_err "La branche n'est pas identique à son amont : faites git push (ou git pull) puis relancez."; exit 1; }
+    || { df_err "The branch differs from its upstream: git push (or git pull), then run again."; exit 1; }
   log=$(_df_git log --oneline ${prev:+"refs/tags/$prev..HEAD"})
-  [ -n "$log" ] || { df_err "Aucun commit depuis $prev : rien à publier."; exit 1; }
+  [ -n "$log" ] || { df_err "No commit since %s: nothing to publish." "$prev"; exit 1; }
   printf 'dotfiles %s\n\n%s\n' "$tag" "$log" | _df_git tag -a "$tag" -F - \
-    || { df_err "Création du tag $tag impossible (voir le message ci-dessus)."; exit 1; }
+    || { df_err "Cannot create the tag %s (see the message above)." "$tag"; exit 1; }
   _df_git push --quiet origin "refs/tags/$tag" \
-    || { df_err "Push du tag impossible. Le tag existe en local : git push origin $tag"; exit 1; }
-  df_ok "Tag $tag publié."
+    || { df_err "Cannot push the tag. It exists locally: git push origin %s" "$tag"; exit 1; }
+  df_ok "Tag %s published." "$tag"
   if command -v gh >/dev/null 2>&1; then
     (cd "$DF_DIR" && gh release create "$tag" --notes-from-tag) \
-      || df_warn "Release GitHub non créée (gh a échoué) : gh release create $tag --notes-from-tag"
+      || df_warn "GitHub release not created (gh failed): gh release create %s --notes-from-tag" "$tag"
   fi
 }

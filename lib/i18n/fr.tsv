@@ -1,0 +1,167 @@
+[Y/n]	[O/n]
+[y/N]	[o/N]
+%s existed: moved to %s	%s existait : déplacé vers %s
+Cannot create the links in %s.	Impossible de créer les liens dans %s.
+Links created (~/.zshrc, ~/.gitconfig)	Liens créés (~/.zshrc, ~/.gitconfig)
+Cannot create the local files.	Impossible de créer les fichiers locaux.
+Compromised values reported above: fix them in %s.	Valeurs compromises signalées ci-dessus : à corriger dans %s.
+Token file not initialised (run "dotfiles var sync" to retry).	Fichier de tokens non initialisé (« dotfiles var sync » pour réessayer).
+No module changed: the install goes on with the modules already enabled.	Aucun module modifié : l'installation continue avec les modules déjà activés.
+Some modules did not install ("dotfiles doctor" for details).	Certains modules ne se sont pas installés (« dotfiles doctor » pour le détail).
+Make zsh your login shell?	Définir zsh comme shell de connexion ?
+chsh failed: run "chsh -s %s" yourself.	chsh a échoué : lancez « chsh -s %s » vous-même.
+Install complete	Installation terminée
+Next: open a new terminal, then add your tokens with "dotfiles var add NAME".	Suite : ouvrez un nouveau terminal, puis ajoutez vos tokens avec « dotfiles var add NOM ».
+Settings: "dotfiles modules" (modules), "dotfiles update" (updates), "p10k configure" (theme).	Réglages : « dotfiles modules » (modules), « dotfiles update » (mises à jour), « p10k configure » (thème).
+Unknown command: %s. Run "dotfiles help" for the list.	Commande inconnue : %s. Lancez « dotfiles help » pour la liste.
+Tab: tick/untick, Enter: confirm	Tab : cocher/décocher, Entrée : valider
+Unknown option: %s (--all or --new)	Option inconnue : %s (--all ou --new)
+No terminal: modules unchanged (DOTFILES_ASSUME=defaults accepts the preselection).	Pas de terminal : modules inchangés (DOTFILES_ASSUME=defaults pour accepter la présélection).
+Selection cancelled	Sélection annulée
+Enable %s (%s)?	Activer %s (%s) ?
+Installing %s...	Installation de %s...
+%s: brew is installed but not loaded in this shell (%s). Run "exec zsh" and try again (or add eval "$(%s shellenv)" to ~/.zshrc.local).	%s : brew est installé mais pas chargé dans ce shell (%s). Lancez « exec zsh » puis réessayez (sinon ajoutez eval "$(%s shellenv)" à ~/.zshrc.local).
+%s: no package for this system, install it by hand: %s	%s : pas de paquet pour ce système, installation manuelle : %s
+Installing plugin %s...	Installation du plugin %s...
+Installing %s failed, the other modules go on	Échec de l'installation de %s, les autres modules continuent
+%s installed	%s installé
+%s missing (install by hand: %s)	%s manquant (installation manuelle : %s)
+%s module(s) missing: install them one by one?	%s module(s) manquant(s) : les installer un par un ?
+Install %s?	Installer %s ?
+Nothing to fix: every enabled module is installed.	Rien à réparer : tous les modules activés sont installés.
+%s: no package for this system	%s : pas de paquet pour ce système
+%s missing	%s manquant
+No package manager found: install by hand: %s	Aucun gestionnaire de paquets trouvé : installez manuellement %s
+%s already installed	%s déjà installé
+bat linked from batcat to ~/.local/bin/bat	bat lié depuis batcat vers ~/.local/bin/bat
+Installing eza from its deb repository...	Installation d'eza via le dépôt deb...
+eza: architecture %s not supported, see %s	eza : architecture %s non gérée, voir %s
+eza installed in /usr/local/bin/eza	eza installé dans /usr/local/bin/eza
+%s: install it by hand: %s	%s : installation manuelle, %s
+lolcat: gem install failed	lolcat : échec de gem install
+lolcat: try gem install lolcat	lolcat : essayez gem install lolcat
+strfile not found: run strfile %s	strfile introuvable : lancez strfile %s
+Usage: dotfiles <command> [arguments]	Usage : dotfiles <commande> [arguments]
+first install or reinstall	première installation ou réinstallation
+check now and offer the update	vérifie maintenant et propose la mise à jour
+go back to the latest backup (or the given one)	revient à l'état de la dernière sauvegarde (ou de celle donnée)
+reopen the module checklist	rouvre la liste à cocher des modules
+list the token keys (masked values)	liste les clés du fichier de tokens (valeurs masquées)
+add a token (hidden input)	ajoute un token (saisie masquée)
+change an existing token	modifie un token existant
+delete a token after confirmation	supprime un token après confirmation
+show the value in clear after confirmation	affiche la valeur en clair après confirmation
+create/complete the token file, fix permissions, report leaks	crée/complète le fichier de tokens, corrige les droits, signale les fuites
+(maintainer) annotated tag vX.Y.Z, push, GitHub release	(mainteneur) tag annoté vX.Y.Z, push, release GitHub
+check the install and offer to install what is missing, one by one	vérifie l'installation et propose d'installer ce qui manque, un par un
+install every missing enabled module, no questions	installe tous les modules activés manquants, sans question
+remove the links, restore your previous files, offer to delete ~/.dotfiles	retire les liens, restaure vos anciens fichiers, propose de supprimer ~/.dotfiles
+show this help	affiche cette aide
+(%d characters)	(%d caractères)
+Invalid key: "%s". Expected format: %s (e.g. MANTIS_TOKEN).	Clé invalide : « %s ». Format attendu : %s (ex. MANTIS_TOKEN).
+Cannot create a temporary file next to %s.	Impossible de créer un fichier temporaire à côté de %s.
+Value:	Valeur :
+%s already exists. To change it: dotfiles var update %s	%s existe déjà. Pour le modifier : dotfiles var update %s
+%s does not exist. To add it: dotfiles var add %s	%s n'existe pas. Pour l'ajouter : dotfiles var add %s
+Empty value refused. Run again: dotfiles var %s %s	Valeur vide refusée. Relancez : dotfiles var %s %s
+Template not found: %s. Check DOTFILES_DIR.	Modèle introuvable : %s. Vérifiez DOTFILES_DIR.
+Created: %s	Créé : %s
+Added: %s	Ajouté : %s
+%s: empty (dotfiles var update %s)	%s : vide (dotfiles var update %s)
+%s: value found in the repository (compromised: revoke it)	%s : valeur présente dans le dépôt (compromise : à révoquer)
+Token file up to date.	Fichier de tokens à jour.
+%s does not exist in %s.	%s n'existe pas dans %s.
+Delete %s?	Supprimer %s ?
+%s deleted	%s supprimé
+The value will be shown in clear on screen.	La valeur va s'afficher en clair à l'écran.
+Show %s?	Afficher %s ?
+Unknown subcommand: var %s. Run "dotfiles help".	Sous-commande inconnue : var %s. Lancez « dotfiles help ».
+Cancelled (nothing deleted). In a script: DOTFILES_ASSUME=yes.	Annulé (rien supprimé). En script : DOTFILES_ASSUME=yes.
+Cancelled.	Annulé.
+%s already exists: not overwritten, the backup stays in %s.	%s existe déjà : non écrasé, la sauvegarde reste dans %s.
+%s is a link to the dotfiles: not restored.	%s est un lien vers les dotfiles : non restauré.
+%s restored from %s	%s restauré depuis %s
+Cannot restore %s to %s: copy it by hand.	Impossible de restaurer %s vers %s : copiez-le à la main.
+%s is not the running dotfiles repository: nothing deleted, check DOTFILES_DIR.	%s n'est pas le dépôt dotfiles en cours d'exécution : rien n'est supprimé, vérifiez DOTFILES_DIR.
+%s is inside %s: nothing deleted. Move it out of %s, then run again.	%s se trouve dans %s : rien n'est supprimé. Déplacez-le hors de %s, puis relancez.
+%s already exists: your SSH aliases cannot be copied there, nothing deleted. Rename it, then run again.	%s existe déjà : vos alias SSH ne peuvent pas y être copiés, rien n'est supprimé. Renommez-le, puis relancez.
+Cannot copy your SSH aliases to %s: nothing deleted.	Impossible de copier vos alias SSH vers %s : rien n'est supprimé.
+SSH aliases copied to %s	Alias SSH copiés vers %s
+No terminal: uninstall refused, nothing changed. Run again with DOTFILES_ASSUME=yes to confirm without a question.	Pas de terminal : désinstallation refusée, rien n'a été modifié. Relancez avec DOTFILES_ASSUME=yes pour confirmer sans question.
+The uninstall will:	La désinstallation va :
+  - remove the link ~/%s and restore your previous file if it was backed up	  - supprimer le lien ~/%s et restaurer votre ancien fichier s'il a été sauvegardé
+  - leave ~/%s as is (it is not a link into %s)	  - laisser ~/%s tel quel (ce n'est pas un lien vers %s)
+  - restore ~/.bashrc, ~/.bash_profile... from ~/.dotfiles_backup_* if they are missing	  - restaurer ~/.bashrc, ~/.bash_profile... depuis ~/.dotfiles_backup_* s'ils sont absents
+  - keep your tokens, ~/.zshrc.local, ~/.gitconfig.local and the backups	  - conserver vos tokens, ~/.zshrc.local, ~/.gitconfig.local et les sauvegardes
+A second question will then offer to delete %s.	Une seconde question proposera ensuite de supprimer %s.
+Uninstall the dotfiles?	Désinstaller les dotfiles ?
+%s is not a link to the dotfiles: kept.	%s n'est pas un lien vers les dotfiles : conservé.
+Cannot delete %s: check the permissions, then run again.	Impossible de supprimer %s : vérifiez les droits, puis relancez.
+Link %s removed	Lien %s supprimé
+%s has uncommitted changes: they will be lost if it is deleted.	%s contient des modifications non commitées : elles seront perdues s'il est supprimé.
+%s has unpushed commits: they will be lost if it is deleted.	%s contient des commits non poussés : ils seront perdus s'il est supprimé.
+%s has git stashes: they will be lost if it is deleted.	%s contient des stash git : ils seront perdus s'il est supprimé.
+Untracked files that will be lost if %s is deleted:%s	Fichiers non versionnés qui seront perdus si %s est supprimé :%s
+Your SSH aliases (%s) will be copied to %s first.	Vos alias SSH (%s) seront d'abord copiés vers %s.
+%s holds the update backups (used by "dotfiles rollback").	%s contient les sauvegardes des mises à jour (utilisées par « dotfiles rollback »).
+Also delete %s, %s and %s?	Supprimer aussi %s, %s et %s ?
+Deleted: %s, %s, %s	Supprimés : %s, %s, %s
+Kept: %s, %s, %s.	Conservés : %s, %s, %s.
+Files kept, delete them by hand if you no longer need them:%s	Fichiers conservés, à supprimer à la main si vous n'en avez plus besoin :%s
+Your login shell is still zsh. To go back to bash: chsh -s /bin/bash	Votre shell de connexion reste zsh. Pour revenir à bash : chsh -s /bin/bash
+~/.zshrc no longer exists: next time, zsh will open its first-run assistant.	~/.zshrc n'existe plus : au prochain lancement, zsh ouvrira son assistant de première configuration.
+Open a new terminal.	Ouvrez un nouveau terminal.
+Cancelled, nothing changed.	Annulé, rien n'a été modifié.
+Incomplete deletion: see the messages above.	Suppression incomplète : voir les messages ci-dessus.
+No backup found: nothing to restore. Each "dotfiles update" creates one.	Aucune sauvegarde trouvée : rien à restaurer. Une sauvegarde est créée à chaque « dotfiles update ».
+New dotfiles version: %s → %s	Nouvelle version des dotfiles : %s → %s
+New modules available	Nouveaux modules disponibles
+Modules: nothing installed or partial install ("dotfiles modules" to resume).	Modules : rien d'installé ou installation partielle (« dotfiles modules » pour reprendre).
+Release %s available (cannot update: %s)	Release %s disponible (mise à jour impossible : %s)
+Update now? [y/N/l=later]	Mettre à jour maintenant ? [o/N/p=plus tard]
+OK, I will ask again later.	D'accord, je reproposerai plus tard.
+%s is not a readable git repository: check DOTFILES_DIR.	%s n'est pas un dépôt git lisible : vérifiez DOTFILES_DIR.
+The repository %s has uncommitted changes:	Le dépôt %s a des modifications non commitées :
+Commit or stash them, then run again. Nothing changed.	Commitez-les ou mettez-les de côté, puis relancez. Rien n'a été modifié.
+unreadable git repository	dépôt git illisible
+uncommitted changes	modifications non commitées
+detached HEAD	HEAD détachée
+unpushed local commits	commits locaux non poussés
+Cannot update: %s in %s. Nothing changed.	Mise à jour impossible : %s dans %s. Rien n'a été modifié.
+Commit or stash them, then run again.	Commitez-les ou mettez-les de côté, puis relancez.
+Switch back to a branch (git switch master), then run again.	Revenez sur une branche (git switch master) puis relancez.
+Push them (git push), then run again.	Poussez-les (git push) puis relancez.
+Check DOTFILES_DIR.	Vérifiez DOTFILES_DIR.
+Current state of %s kept in %s	État actuel de %s conservé dans %s
+No backup found in %s: nothing to restore. Each "dotfiles update" creates one.	Aucune sauvegarde trouvée dans %s : rien à restaurer. Une sauvegarde est créée à chaque « dotfiles update ».
+The saved commit %s is not an ancestor of HEAD: rollback refused (commits would be lost).	Le commit sauvegardé %s n'est pas un ancêtre de HEAD : retour arrière refusé (des commits seraient perdus).
+These commits exist only here and would be lost by the rollback:	Ces commits n'existent qu'ici et seraient perdus par le retour arrière :
+Push them (git push) or move them to another branch, then run again. Nothing changed.	Poussez-les (git push) ou déplacez-les sur une autre branche, puis relancez. Rien n'a été modifié.
+git reset failed in %s (see the message above).	git reset a échoué dans %s (voir le message ci-dessus).
+Incomplete file restore: copies available in %s	Restauration incomplète des fichiers : copies disponibles dans %s
+Back to %s	Retour à %s
+Cannot create the local files (~/.zshrc.local, ~/.gitconfig.local).	Impossible de créer les fichiers locaux (~/.zshrc.local, ~/.gitconfig.local).
+Update continued despite the compromised values reported above.	Mise à jour poursuivie malgré les valeurs compromises signalées ci-dessus.
+Simulated failure after the merge (DOTFILES_TEST_FAIL_AFTER_MERGE).	Échec simulé après le merge (DOTFILES_TEST_FAIL_AFTER_MERGE).
+Unknown option: %s. Usage: dotfiles update [--yes]	Option inconnue : %s. Usage : dotfiles update [--yes]
+git fetch failed: remote unreachable. Check the network, then run "dotfiles update" again.	git fetch a échoué : dépôt distant injoignable. Vérifiez le réseau puis relancez « dotfiles update ».
+Already up to date (%s).	Déjà à jour (%s).
+No terminal to confirm: run again with "dotfiles update --yes". Nothing changed.	Pas de terminal pour confirmer : relancez avec « dotfiles update --yes ». Rien n'a été modifié.
+Update to %s?	Mettre à jour vers %s ?
+Cannot write a backup in %s: update cancelled, nothing changed.	Sauvegarde impossible dans %s : mise à jour annulée, rien n'a été modifié.
+git merge to %s failed (see the message above): check "git status" in %s, then run "dotfiles update" again.	git merge vers %s a échoué (voir le message ci-dessus) : vérifiez « git status » dans %s, puis relancez « dotfiles update ».
+Update to %s failed: rolling back to the previous state.	Échec de la mise à jour vers %s : retour automatique à l'état précédent.
+The automatic rollback failed: run "dotfiles rollback %s".	Le retour automatique a échoué : lancez « dotfiles rollback %s ».
+Dotfiles updated: %s (backup: %s).	Dotfiles à jour : %s (sauvegarde : %s).
+Invalid version: "%s". Expected format: X.Y.Z (e.g. dotfiles release 1.2.0).	Version invalide : « %s ». Format attendu : X.Y.Z (ex. dotfiles release 1.2.0).
+%s must be greater than the latest release %s.	%s doit être supérieure à la dernière release %s.
+The current branch has no upstream: push it first (git push -u origin HEAD).	La branche courante n'a pas d'amont : poussez-la d'abord (git push -u origin HEAD).
+The branch differs from its upstream: git push (or git pull), then run again.	La branche n'est pas identique à son amont : faites git push (ou git pull) puis relancez.
+No commit since %s: nothing to publish.	Aucun commit depuis %s : rien à publier.
+Cannot create the tag %s (see the message above).	Création du tag %s impossible (voir le message ci-dessus).
+Cannot push the tag. It exists locally: git push origin %s	Push du tag impossible. Le tag existe en local : git push origin %s
+Tag %s published.	Tag %s publié.
+GitHub release not created (gh failed): gh release create %s --notes-from-tag	Release GitHub non créée (gh a échoué) : gh release create %s --notes-from-tag
+Open a new terminal to load the new modules.	Ouvrez un nouveau terminal pour charger les nouveaux modules.
+Open a new terminal to load the update.	Ouvrez un nouveau terminal pour charger la mise à jour.
+%s = %s	%s = %s

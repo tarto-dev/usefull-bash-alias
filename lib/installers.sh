@@ -18,26 +18,26 @@ df_pkg_install() {
     apt) _df_apt_install "$@" ;;
     dnf) df_sudo dnf install -y "$@" ;;
     pacman) df_sudo pacman -S --noconfirm "$@" ;;
-    *) df_warn "Aucun gestionnaire de paquets trouvé : installez manuellement $*"; return 1 ;;
+    *) df_warn "No package manager found: install by hand: %s" "$*"; return 1 ;;
   esac
 }
 
 df_install_p10k() {
   local dir="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k"
-  if [ -d "$dir" ]; then df_ok "Powerlevel10k déjà installé"; return 0; fi
-  df_info "Installation de Powerlevel10k..."
+  if [ -d "$dir" ]; then df_ok "%s already installed" Powerlevel10k; return 0; fi
+  df_info "Installing %s..." Powerlevel10k
   git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$dir"
 }
 
 # bat is called "batcat" on Debian/Ubuntu: symlink it as "bat".
 df_install_bat() {
-  if command -v bat >/dev/null 2>&1; then df_ok "bat déjà installé"; return 0; fi
+  if command -v bat >/dev/null 2>&1; then df_ok "%s already installed" bat; return 0; fi
   if [ "$(df_pkg_manager)" = apt ]; then
     _df_apt_install bat 2>/dev/null || _df_apt_install batcat || return 1
     if command -v batcat >/dev/null 2>&1 && ! command -v bat >/dev/null 2>&1; then
       mkdir -p "$HOME/.local/bin"
       ln -sf "$(command -v batcat)" "$HOME/.local/bin/bat"
-      df_ok "bat lié depuis batcat vers ~/.local/bin/bat"
+      df_ok "bat linked from batcat to ~/.local/bin/bat"
     fi
     return 0
   fi
@@ -46,11 +46,11 @@ df_install_bat() {
 
 # eza is not in the standard apt repos: deb repo first, then GitHub release binary.
 df_install_eza() {
-  if command -v eza >/dev/null 2>&1; then df_ok "eza déjà installé"; return 0; fi
+  if command -v eza >/dev/null 2>&1; then df_ok "%s already installed" eza; return 0; fi
   if [ "$(df_os)" = macos ]; then brew install eza; return; fi
   case "$(df_pkg_manager)" in dnf|pacman) df_pkg_install eza && return 0 ;; esac
   if [ "$(df_pkg_manager)" = apt ]; then
-    df_info "Installation d'eza via le dépôt deb..."
+    df_info "Installing eza from its deb repository..."
     df_sudo mkdir -p /etc/apt/keyrings
     # Without gpg the key cannot be installed: skip the repo (a keyless source would break every apt update).
     if command -v gpg >/dev/null 2>&1 \
@@ -59,7 +59,7 @@ df_install_eza() {
       echo "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main" \
         | df_sudo tee /etc/apt/sources.list.d/gierens.list >/dev/null
       df_sudo chmod 644 /etc/apt/keyrings/gierens.gpg /etc/apt/sources.list.d/gierens.list
-      if df_sudo apt-get update -q && df_sudo apt-get install -y eza; then df_ok "eza installé"; return 0; fi
+      if df_sudo apt-get update -q && df_sudo apt-get install -y eza; then df_ok "%s installed" eza; return 0; fi
     fi
   fi
   local arch eza_arch tmpdir rc
@@ -67,7 +67,7 @@ df_install_eza() {
   case "$arch" in
     x86_64) eza_arch=x86_64-unknown-linux-gnu ;;
     aarch64) eza_arch=aarch64-unknown-linux-gnu ;;
-    *) df_warn "eza : architecture $arch non gérée, voir https://github.com/eza-community/eza/releases"; return 1 ;;
+    *) df_warn "eza: architecture %s not supported, see %s" "$arch" https://github.com/eza-community/eza/releases; return 1 ;;
   esac
   tmpdir=$(mktemp -d)
   curl -fsSL -o "$tmpdir/eza.tar.gz" "https://github.com/eza-community/eza/releases/latest/download/eza_${eza_arch}.tar.gz" \
@@ -76,7 +76,7 @@ df_install_eza() {
     && df_sudo chmod +x /usr/local/bin/eza
   rc=$?
   rm -rf "$tmpdir"
-  [ "$rc" -eq 0 ] && df_ok "eza installé dans /usr/local/bin/eza" || df_warn "eza : installation manuelle, https://github.com/eza-community/eza/releases"
+  [ "$rc" -eq 0 ] && df_ok "eza installed in /usr/local/bin/eza" || df_warn "%s: install it by hand: %s" eza https://github.com/eza-community/eza/releases
   return $rc
 }
 
@@ -96,13 +96,13 @@ df_install_welcome() {
     if ! command -v ponysay >/dev/null 2>&1; then
       tmpdir=$(mktemp -d)
       curl -fsSL -o "$tmpdir/$deb" "https://vcheng.org/ponysay/$deb" && df_sudo apt install -y "$tmpdir/$deb" \
-        || { df_warn "ponysay : installation manuelle, https://vcheng.org/ponysay/$deb"; rc=1; }
+        || { df_warn "%s: install it by hand: %s" ponysay "https://vcheng.org/ponysay/$deb"; rc=1; }
       rm -rf "$tmpdir"
     fi
     if ! command -v lolcat >/dev/null 2>&1; then
       if df_pkg_install lolcat >/dev/null 2>&1; then :
-      elif command -v gem >/dev/null 2>&1; then gem install lolcat >/dev/null 2>&1 || { df_warn "lolcat : échec de gem install"; rc=1; }
-      else pip3 install lolcat >/dev/null 2>&1 || { df_warn "lolcat : essayez gem install lolcat"; rc=1; }
+      elif command -v gem >/dev/null 2>&1; then gem install lolcat >/dev/null 2>&1 || { df_warn "lolcat: gem install failed"; rc=1; }
+      else pip3 install lolcat >/dev/null 2>&1 || { df_warn "lolcat: try gem install lolcat"; rc=1; }
       fi
     fi
   fi
@@ -110,7 +110,7 @@ df_install_welcome() {
     mkdir -p "$(dirname "$fdir")"
     git clone https://github.com/methatronc/fortunes-kaamelott "$fdir" || return 1
     if command -v strfile >/dev/null 2>&1; then strfile "$fdir/fortunes-kaamelott" >/dev/null 2>&1 || true
-    else df_warn "strfile introuvable : lancez strfile $fdir/fortunes-kaamelott"; fi
+    else df_warn "strfile not found: run strfile %s" "$fdir/fortunes-kaamelott"; fi
   fi
   return $rc
 }

@@ -141,7 +141,7 @@ test_select_without_tty_changes_nothing() {
     printf 'omz:git\nomz:docker\n' > "$DF_CONFIG/modules.enabled"; printf 'omz:git\n' > "$DF_CONFIG/modules.known"
     out=$(df_modules_select "$mode" 2>&1 </dev/null); rc=$?
     assert_eq 1 "$rc" "no tty $mode: returns 1"
-    assert_contains "$out" "DOTFILES_ASSUME=defaults pour accepter la présélection" "no tty $mode: names the variable"
+    assert_contains "$out" "DOTFILES_ASSUME=defaults accepts the preselection" "no tty $mode: names the variable"
     assert_eq "omz:git omz:docker" "$(tr '\n' ' ' < "$DF_CONFIG/modules.enabled" | sed 's/ $//')" "no tty $mode: enabled untouched"
     assert_eq "omz:git" "$(cat "$DF_CONFIG/modules.known")" "no tty $mode: known untouched"
   done
@@ -340,8 +340,8 @@ test_check_offers_fix() {
   local out
   out=$( df_confirm() { echo "Q: $1" >&2; case "$1" in *ast-grep*) return 1 ;; esac; return 0; }
     PATH="$FB:$SYS" df_cmd_check 2>&1 )
-  assert_contains "$out" "2 module(s) manquant(s)" "summary counts missing modules"
-  assert_contains "$out" "Q: Installer tool:ast-grep ?" "asks per module"
+  assert_contains "$out" "2 module(s) missing" "summary counts missing modules"
+  assert_contains "$out" "Q: Install tool:ast-grep?" "asks per module"
   assert_contains "$(cat "$TMP/calls")" "brew install xh" "accepted module installed"
   assert_not_contains "$(cat "$TMP/calls")" "ast-grep" "declined module skipped"
 }
@@ -351,11 +351,11 @@ test_install_hints_brew_not_loaded() {
   mkdir -p "$TMP/linuxbrew"; printf '#!/bin/sh\n' > "$TMP/linuxbrew/brew"; chmod +x "$TMP/linuxbrew/brew"
   local out
   out=$(PATH="$FB:$SYS" DF_BREW_CANDIDATES="$TMP/linuxbrew/brew" df_modules_install tool:xh 2>&1)
-  assert_contains "$out" "brew est installé mais pas chargé" "says brew is not loaded"
+  assert_contains "$out" "brew is installed but not loaded" "says brew is not loaded"
   assert_contains "$out" "exec zsh" "tells how to reload"
-  assert_not_contains "$out" "pas de paquet" "no misleading no-package message"
+  assert_not_contains "$out" "no package" "no misleading no-package message"
   out=$(PATH="$FB:$SYS" DF_BREW_CANDIDATES="$TMP/nowhere/brew" df_modules_install tool:xh 2>&1)
-  assert_contains "$out" "pas de paquet pour ce système" "no brew at all: unchanged message"
+  assert_contains "$out" "no package for this system" "no brew at all: unchanged message"
 }
 
 test_extract_not_in_manifest() {

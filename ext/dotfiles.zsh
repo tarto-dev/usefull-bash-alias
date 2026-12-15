@@ -38,7 +38,7 @@ _df_first_prompt() {
   local REPLY
   _df_first_prompt_run
   [[ $REPLY == update ]] && exec zsh </dev/tty >/dev/tty 2>&1
-  [[ $REPLY == modules ]] && print -r -- "Ouvrez un nouveau terminal pour charger les nouveaux modules." >/dev/tty
+  [[ $REPLY == modules ]] && print -r -- "$("$DF_DIR/bin/dotfiles" _tr 'Open a new terminal to load the new modules.')" >/dev/tty
   zle reset-prompt
   return 0
 }
@@ -70,8 +70,8 @@ if [[ -o interactive ]]; then
       local REPLY
       _df_first_prompt_run
       case $REPLY in
-        update) print -r -- "Ouvrez un nouveau terminal pour charger la mise à jour." >/dev/tty ;;
-        modules) print -r -- "Ouvrez un nouveau terminal pour charger les nouveaux modules." >/dev/tty ;;
+        update) print -r -- "$("$DF_DIR/bin/dotfiles" _tr 'Open a new terminal to load the update.')" >/dev/tty ;;
+        modules) print -r -- "$("$DF_DIR/bin/dotfiles" _tr 'Open a new terminal to load the new modules.')" >/dev/tty ;;
       esac
       return 0
     }

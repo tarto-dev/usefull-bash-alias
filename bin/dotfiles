@@ -10,26 +10,25 @@ DF_ROOT=$(dirname "$DF_BIN_DIR")
 for f in "$DF_ROOT"/lib/*.sh; do . "$f"; done
 
 df_cmd_help() {
-  cat <<'USAGE'
-Usage : dotfiles <commande> [arguments]
-
-  install                 première installation ou réinstallation
-  update [--yes]          vérifie maintenant et propose la mise à jour
-  rollback [SAUVEGARDE]   revient à l'état de la dernière sauvegarde (ou de celle donnée)
-  modules                 rouvre la liste à cocher des modules
-  var [list]              liste les clés du fichier de tokens (valeurs masquées)
-  var add KEY             ajoute un token (saisie masquée)
-  var update KEY          modifie un token existant
-  var delete KEY          supprime un token après confirmation
-  var show KEY            affiche la valeur en clair après confirmation
-  var sync                crée/complète le fichier de tokens, corrige les droits, signale les fuites
-  release X.Y.Z           (mainteneur) tag annoté vX.Y.Z, push, release GitHub
-  check | doctor          vérifie l'installation et propose d'installer ce qui manque, un par un
-  fix                     installe tous les modules activés manquants, sans question
-  uninstall               retire les liens, restaure vos anciens fichiers, propose de supprimer ~/.dotfiles
-  help                    affiche cette aide
+  printf '%s\n\n' "$(df_tr 'Usage: dotfiles <command> [arguments]')"
+  while IFS=';' read -r c d; do printf '  %-24s%s\n' "$c" "$(df_tr "$d")"; done <<'USAGE'
+install;first install or reinstall
+update [--yes];check now and offer the update
+rollback [BACKUP];go back to the latest backup (or the given one)
+modules;reopen the module checklist
+var [list];list the token keys (masked values)
+var add KEY;add a token (hidden input)
+var update KEY;change an existing token
+var delete KEY;delete a token after confirmation
+var show KEY;show the value in clear after confirmation
+var sync;create/complete the token file, fix permissions, report leaks
+release X.Y.Z;(maintainer) annotated tag vX.Y.Z, push, GitHub release
+check | doctor;check the install and offer to install what is missing, one by one
+fix;install every missing enabled module, no questions
+uninstall;remove the links, restore your previous files, offer to delete ~/.dotfiles
+help;show this help
 USAGE
-  # Raccourcis shell disponibles une fois les dotfiles chargés (anciennement dotfiles-help).
+  # Shell shortcuts available once the dotfiles are loaded (formerly dotfiles-help).
   cat <<'SHORTCUTS'
 
   🌿 git functions
@@ -98,6 +97,6 @@ if [ "$(type -t "$fn")" = function ]; then
   "$fn" "$@"
   exit
 else
-  df_err "Commande inconnue : $cmd. Lancez « dotfiles help » pour la liste."
+  df_err "Unknown command: %s. Run \"dotfiles help\" for the list." "$cmd"
   exit 2
 fi

@@ -1,4 +1,6 @@
 # Minimal assertion helpers (bash 3.2 compatible). Source from test files.
+# Messages are asserted in English, whatever the host locale.
+export DOTFILES_LANG=en
 T_PASS=0
 T_FAIL=0
 

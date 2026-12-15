@@ -73,6 +73,7 @@ for f in zsh ext aliases functions modules.conf; do ln -s "$ROOT/$f" "$FD/$f"; d
 cat > "$FD/bin/dotfiles" <<'EOF'
 #!/bin/sh
 case "$1" in
+  _tr) printf '%s\n' "$2" ;;
   uninstall)
     # Changes the state the wrapper watches for a reload; uninstall must still not reload.
     echo omz:docker >> "$XDG_CONFIG_HOME/dotfiles/modules.enabled" ;;
@@ -164,7 +165,7 @@ test_instant_prompt_loads_tools_and_runs_first_prompt() {
     assert_eq "fzf=1 atuin=1" "$(cat "$TMP/loaded" 2>/dev/null)" "fzf and atuin loaded (instant prompt: ${sim:-no})"
     assert_eq "_first-prompt tty=yes" "$(cat "$FAKE_LOG")" "_first-prompt run once on the tty (instant prompt: ${sim:-no})"
     assert_contains "$(cat "$TMP/pty.out")" "WELCOME-BANNER" "welcome shown (instant prompt: ${sim:-no})"
-    assert_not_contains "$(cat "$TMP/pty.out")" "nouveau terminal" "no reload hint when modules unchanged"
+    assert_not_contains "$(cat "$TMP/pty.out")" "new terminal" "no reload hint when modules unchanged"
   done
 }
 
@@ -172,7 +173,7 @@ test_first_prompt_hints_new_terminal_when_modules_change() {
   command -v python3 >/dev/null 2>&1 || { echo "SKIP: test_first_prompt_hints_new_terminal_when_modules_change (python3 missing)"; return 0; }
   pty_setup
   FAKE_ADD_MODULE=1 SIM_P10K=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" zsh_pty
-  assert_contains "$(cat "$TMP/pty.out")" "Ouvrez un nouveau terminal pour charger les nouveaux modules." "reload hint"
+  assert_contains "$(cat "$TMP/pty.out")" "Open a new terminal to load the new modules." "reload hint"
 }
 
 test_first_prompt_hook_silent_without_tty() {
@@ -214,7 +215,7 @@ test_first_prompt_runs_once_without_zle() {
   assert_eq "_first-prompt tty=yes" "$(cat "$FAKE_LOG")" "_first-prompt run once on the tty without zle"
   pty_setup
   FAKE_ADD_MODULE=1 SIM_NOZLE=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" zsh_pty
-  assert_contains "$(cat "$TMP/pty.out")" "Ouvrez un nouveau terminal pour charger les nouveaux modules." "reload hint without zle"
+  assert_contains "$(cat "$TMP/pty.out")" "Open a new terminal to load the new modules." "reload hint without zle"
   pty_setup
   SIM_P10K=1 SIM_NOZLE=1 DOTFILES_DIR="$FD" PATH="$PTY_PATH" zsh_pty
   assert_eq "_first-prompt tty=yes" "$(cat "$FAKE_LOG")" "_first-prompt gets the real tty under p10k without zle"
