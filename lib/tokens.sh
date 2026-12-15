@@ -11,15 +11,22 @@ df_mask() {
 # df_var_get KEY: print the value (internal use). The file is ours, so sourcing is safe.
 df_var_get() {
   [ -f "$DF_TOKENS" ] || return 0
-  ( eval "$(sed -n "s/^$_DF_OFF\(export $1=\)/\1/p" "$DF_TOKENS")" >/dev/null 2>&1
+  ( eval "$(sed -n "s/^$_DF_OFF\([[:blank:]]*export $1=\)/\1/p" "$DF_TOKENS")" >/dev/null 2>&1
     . "$DF_TOKENS" >/dev/null 2>&1; eval "printf '%s' \"\${$1-}\"" )
 }
 
 # _df_var_has KEY: KEY is in the file, disabled or not. _df_var_off KEY: it is there, disabled.
-_df_var_has() { [ -f "$DF_TOKENS" ] && grep -Eq "^($_DF_OFF)?export $1=" "$DF_TOKENS"; }
-_df_var_off() { _df_var_has "$1" && ! grep -q "^export $1=" "$DF_TOKENS"; }
+_df_var_has() { [ -f "$DF_TOKENS" ] && grep -Eq "^($_DF_OFF)?[[:blank:]]*export $1=" "$DF_TOKENS"; }
+_df_var_off() { _df_var_has "$1" && ! grep -q "^[[:blank:]]*export $1=" "$DF_TOKENS"; }
 
-_df_var_keys() { [ -f "$DF_TOKENS" ] && sed -En "s/^($_DF_OFF)?export ([A-Z_][A-Z0-9_]*)=.*/\2/p" "$DF_TOKENS"; return 0; }
+# _df_var_elsewhere KEY: sourcing the file alone, without this environment, gives KEY a value, whatever
+# the form of the line (the functions above only know "export KEY=").
+_df_var_elsewhere() {
+  [ -f "$DF_TOKENS" ] || return 1
+  [ -n "$(env -i HOME="$HOME" PATH="$PATH" "${BASH:-bash}" --norc --noprofile -c '. "$1" >/dev/null 2>&1; printf %s "${!2}"' _ "$(df_real "$DF_TOKENS")" "$1" 2>/dev/null)" ]
+}
+
+_df_var_keys() { [ -f "$DF_TOKENS" ] && sed -En "s/^($_DF_OFF)?[[:blank:]]*export ([A-Z_][A-Z0-9_]*)=.*/\2/p" "$DF_TOKENS"; return 0; }
 
 _df_var_check_key() {
   case "$1" in
@@ -34,14 +41,18 @@ _df_var_line() {
   printf "export %s='%s'\n" "$1" "$v"
 }
 
-# _df_var_rewrite set|drop|off|on KEY [VALUE]: give KEY's line VALUE, drop it, disable it or enable it
-# as it was. Atomic, mode 600.
-_df_var_rewrite() {
-  local op=$1 key=$2 tmp line
-  tmp=$(umask 077; mktemp "$DF_TOKENS.XXXXXX") || { df_err "Cannot create a temporary file next to %s." "$DF_TOKENS"; exit 1; }
+# _df_bare LINE: LINE without the disabled mark and the leading blanks, in $BARE.
+_df_bare() { BARE=${1#"$_DF_OFF"}; BARE=${BARE#"${BARE%%[![:blank:]]*}"}; }
+
+# _df_tokens_filter set|drop|off|on|append KEY [TEXT]: stdin with KEY's line given the value TEXT (added at
+# the end when missing), dropped, disabled or enabled as it was; append adds TEXT after the last line.
+_df_tokens_filter() {
+  local op=$1 key=$2 line found= BARE
   while IFS= read -r line || [ -n "$line" ]; do
-    case "$line" in
-      "export $key="*|"${_DF_OFF}export $key="*)
+    _df_bare "$line"
+    case "$BARE" in
+      "export $key="*)
+        found=1
         case "$op" in
           set) _df_var_line "$key" "$3" ;;
           off) printf '%s%s\n' "$_DF_OFF" "${line#"$_DF_OFF"}" ;;
@@ -49,14 +60,23 @@ _df_var_rewrite() {
         esac ;;
       *) printf '%s\n' "$line" ;;
     esac
-  done < "$DF_TOKENS" > "$tmp"
-  chmod 600 "$tmp" && mv "$tmp" "$DF_TOKENS"
+  done
+  case "$op$found" in set) _df_var_line "$key" "$3" ;; append*) printf '%s\n' "$3" ;; esac
 }
 
-# _df_var_put KEY VALUE: save the value, active, whether KEY is already in the file or not.
-_df_var_put() {
-  if _df_var_has "$1"; then _df_var_rewrite set "$1" "$2"
-  else ( umask 077; df_ensure_eol "$DF_TOKENS"; _df_var_line "$1" "$2" >> "$DF_TOKENS" ); chmod 600 "$DF_TOKENS"; fi
+_df_tokens_unwritable() { df_err "Cannot write %s (disk full, permissions?): it is left as it was." "$DF_TOKENS"; return 1; }
+
+# _df_var_rewrite OP KEY [TEXT]: the filter above applied to the token file, atomically, mode 600, through
+# a symlink. On any failure the file is left as it was, an error is printed and the status is 1.
+_df_var_rewrite() {
+  local dest src tmp=
+  dest=$(df_real "$DF_TOKENS"); src=$dest
+  [ -e "$dest" ] || src=/dev/null
+  tmp=$(umask 077; mktemp "$dest.XXXXXX" 2>/dev/null) || { _df_tokens_unwritable; return 1; }
+  # cat does the writing: bash 3.2 does not report a failed write of its printf.
+  if (set -o pipefail; _df_tokens_filter "$@" < "$src" 2>/dev/null | cat > "$tmp") && chmod 600 "$tmp" && mv -f "$tmp" "$dest"; then return 0; fi
+  rm -f "$tmp"
+  _df_tokens_unwritable
 }
 
 # _df_var_read [public]: value from /dev/tty (hidden unless public) or stdin when not a TTY.
@@ -80,7 +100,7 @@ _df_var_write() { # add|update KEY
   fi
   v=$(_df_var_read)
   [ -n "$v" ] || { df_err "Empty value refused. Run again: dotfiles var %s %s" "$mode" "$key"; exit 1; }
-  _df_var_put "$key" "$v"
+  _df_var_rewrite set "$key" "$v" || exit 1
   df_ok "%s = %s" "$key" "$(df_mask "$v")"
 }
 
@@ -100,36 +120,46 @@ _df_key_wanted() { [ "$1" = - ] || _df_mods_in "$1" "$(df_modules_enabled)"; } #
 
 # _df_var_multiline KEY: the value goes on after the first line (open quote or final backslash).
 _df_var_multiline() {
-  local line
+  local line BARE
   while IFS= read -r line || [ -n "$line" ]; do
-    case "$line" in "export $1="*\\) return 0 ;; "export $1="*) ;; *) continue ;; esac
+    _df_bare "$line"
+    case "$BARE" in "export $1="*\\) return 0 ;; "export $1="*) ;; *) continue ;; esac
     printf '%s\n' "$line" | "${BASH:-bash}" -n 2>/dev/null || return 0
   done < "$DF_TOKENS"
   return 1
 }
 
+# An empty line added after it would hide the value.
+_df_warn_elsewhere() { df_warn "%s already has a value in %s, on a line that is not \"export %s=...\": not added." "$1" "$DF_TOKENS" "$1"; }
+
 _df_key_disable() { # KEY
-  _df_var_has "$1" && ! _df_var_off "$1" || return 0
-  if _df_var_multiline "$1"; then
-    df_warn "%s spans several lines in %s: left active, comment it by hand if nothing needs it." "$1" "$DF_TOKENS"
-    return 0
+  local off=
+  if _df_var_has "$1" && ! _df_var_off "$1"; then
+    if _df_var_multiline "$1"; then
+      df_warn "%s spans several lines in %s: left active, comment it by hand if nothing needs it." "$1" "$DF_TOKENS"
+      return 0
+    fi
+    _df_var_rewrite off "$1" || return 1
+    off=1
   fi
-  _df_var_rewrite off "$1"
-  df_info "%s disabled in %s: scripts outside the dotfiles no longer see it. Its value comes back with the module." "$1" "$DF_TOKENS"
+  if _df_var_elsewhere "$1"; then
+    df_warn "%s still has a value from another line of %s: it stays active, comment that line by hand if nothing needs it." "$1" "$DF_TOKENS"
+  elif [ -n "$off" ]; then df_info "%s disabled in %s: scripts outside the dotfiles no longer see it. Its value comes back with the module." "$1" "$DF_TOKENS"; fi
 }
 
 _df_key_enable() { # KEY [public]
   local v=
   if _df_var_off "$1"; then
-    _df_var_rewrite on "$1"
+    _df_var_rewrite on "$1" || return 1
     [ -z "$(df_var_get "$1")" ] || df_ok "%s re-enabled with its value" "$1"
   fi
-  if _df_var_has "$1" && [ -n "$(df_var_get "$1")" ]; then return 0; fi
+  if _df_var_has "$1"; then [ -z "$(df_var_get "$1")" ] || return 0
+  elif _df_var_elsewhere "$1"; then _df_warn_elsewhere "$1"; return 0; fi
   if df_is_tty && [ -z "${DOTFILES_ASSUME:-}" ]; then
     df_info "%s is needed by a module you enabled (Enter to fill it in later)." "$1"
     v=$(_df_var_read "${2:-}")
   fi
-  if [ -n "$v" ] || ! _df_var_has "$1"; then _df_var_put "$1" "$v"; fi
+  if [ -n "$v" ] || ! _df_var_has "$1"; then _df_var_rewrite set "$1" "$v" || return 1; fi
   if [ -n "$v" ]; then df_ok "%s = %s" "$1" "$(df_mask "$v")"; else df_warn "%s: empty (dotfiles var update %s)" "$1" "$1"; fi
 }
 
@@ -150,14 +180,14 @@ _df_var_list() {
   for k in $(_df_var_keys); do
     if _df_var_off "$k"; then printf '%s  %s\n' "$k" "$(df_tr '(disabled)')"; continue; fi
     v=$(df_var_get "$k")
-    if [ -n "$v" ]; then printf '%s  %s\n' "$k" "$(df_mask "$v")"; else printf '%s  (vide)\n' "$k"; fi
+    if [ -n "$v" ]; then printf '%s  %s\n' "$k" "$(df_mask "$v")"; else printf '%s  %s\n' "$k" "$(df_tr '(empty)')"; fi
   done
 }
 
 _df_var_sync() {
   local ex="$DF_DIR/tokens.example" line key buf= k v leak=0 public
   [ -f "$ex" ] || { df_err "Template not found: %s. Check DOTFILES_DIR." "$ex"; exit 1; }
-  if [ ! -f "$DF_TOKENS" ]; then ( umask 077; : > "$DF_TOKENS" ); df_ok "Created: %s" "$DF_TOKENS"; fi
+  if [ ! -f "$DF_TOKENS" ]; then ( umask 077; : > "$DF_TOKENS" ) 2>/dev/null || { _df_tokens_unwritable; exit 1; }; df_ok "Created: %s" "$DF_TOKENS"; fi
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
       "#"*) buf="$buf$line
@@ -165,13 +195,15 @@ _df_var_sync() {
       "export "*)
         key=${line#export }; key=${key%%=*}
         if ! _df_var_has "$key" && _df_key_wanted "$(_df_example_keys | sed -n "s/^$key \([^ ]*\).*/\1/p")"; then
-          ( umask 077; printf '\n%s%s\n' "$buf" "$line" >> "$DF_TOKENS" ); df_info "Added: %s" "$key"
+          if _df_var_elsewhere "$key"; then _df_warn_elsewhere "$key"
+          else _df_var_rewrite append "$key" "
+$buf$line" || exit 1; df_info "Added: %s" "$key"; fi
         fi
         buf= ;;
       *) buf= ;;
     esac
   done < "$ex"
-  chmod 600 "$DF_TOKENS"
+  chmod 600 "$DF_TOKENS" || { _df_tokens_unwritable; exit 1; }
   for k in $(_df_var_keys); do _df_var_off "$k" || [ -n "$(df_var_get "$k")" ] || df_warn "%s: empty (dotfiles var update %s)" "$k" "$k"; done
   public=" $(_df_example_keys | awk '$3 { printf "%s ", $1 }')"
   for k in $(_df_var_keys); do
@@ -202,7 +234,7 @@ df_cmd_var() {
         delete)
           _df_var_has "$key" || { df_err "%s does not exist in %s." "$key" "$DF_TOKENS"; exit 1; }
           df_confirm "$(df_t "Delete %s?" "$key")" n || { df_info "Cancelled (nothing deleted). In a script: DOTFILES_ASSUME=yes."; exit 1; }
-          _df_var_rewrite drop "$key"; df_ok "%s deleted" "$key" ;;
+          _df_var_rewrite drop "$key" || exit 1; df_ok "%s deleted" "$key" ;;
         show)
           _df_var_has "$key" || { df_err "%s does not exist in %s." "$key" "$DF_TOKENS"; exit 1; }
           df_warn "The value will be shown in clear on screen."

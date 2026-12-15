@@ -59,9 +59,12 @@ remove the links, restore your previous files, offer to delete ~/.dotfiles	retir
 show this help	affiche cette aide
 (%d characters)	(%d caractères)
 Invalid key: "%s". Expected format: %s (e.g. MANTIS_TOKEN).	Clé invalide : « %s ». Format attendu : %s (ex. MANTIS_TOKEN).
-Cannot create a temporary file next to %s.	Impossible de créer un fichier temporaire à côté de %s.
+Cannot write %s (disk full, permissions?): it is left as it was.	Impossible d'écrire %s (disque plein, droits ?) : il est laissé tel quel.
 Value:	Valeur :
 (disabled)	(désactivé)
+(empty)	(vide)
+%s already has a value in %s, on a line that is not "export %s=...": not added.	%s a déjà une valeur dans %s, sur une ligne qui n'est pas « export %s=... » : non ajouté.
+%s still has a value from another line of %s: it stays active, comment that line by hand if nothing needs it.	%s a encore une valeur, donnée par une autre ligne de %s : il reste actif, commentez cette ligne à la main si rien n'en a besoin.
 %s spans several lines in %s: left active, comment it by hand if nothing needs it.	%s s'étend sur plusieurs lignes dans %s : laissé actif, commentez-le à la main si rien n'en a besoin.
 %s disabled in %s: scripts outside the dotfiles no longer see it. Its value comes back with the module.	%s désactivé dans %s : les scripts hors des dotfiles ne le voient plus. Sa valeur revient avec le module.
 %s re-enabled with its value	%s réactivé avec sa valeur

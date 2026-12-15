@@ -167,4 +167,76 @@ test_sync_leak_checks_disabled_values() {
   assert_not_contains "$out" "cret-value" "value not printed"
 }
 
+# big_file: more than `ulimit -f 1` lets a process write.
+big_file() { ( umask 077; { printf '# %s\n' $(seq 1 900); printf "export HF_TOKEN='secret-hf-1'\nexport MANTIS_URL='https://mantis.example.com'\n"; } > "$DOTFILES_TOKENS_FILE" ); }
+# check_failed MSG SETUP CMD...: CMD, after SETUP in the same subshell, fails and leaves the file alone.
+check_failed() {
+  local msg=$1 setup=$2 before out rc; shift 2
+  before=$(cat "$DOTFILES_TOKENS_FILE")
+  out=$( eval "$setup"; "$@" 2>&1 <<<"typed-secret-1" ); rc=$?
+  [ "$rc" -ne 0 ] && _t_pass || _t_fail "$msg: non-zero exit"
+  assert_eq "$before" "$(cat "$DOTFILES_TOKENS_FILE")" "$msg: file unchanged"
+  assert_contains "$out" "left as it was" "$msg: says so"
+  assert_not_contains "$out" "✓" "$msg: no success line"
+  assert_not_contains "$out" "secret" "$msg: no value printed"
+  assert_eq "tokens" "$(cd "$TMP" && ls -d tokens*)" "$msg: no temporary file left"
+}
+
+test_failed_write_keeps_the_file() {
+  local d="$TMP/stub" c
+  fresh; enable source:mantis; big_file; export DOTFILES_ASSUME=yes
+  check_failed "full disk, update" 'ulimit -f 1' "$DF" var update HF_TOKEN
+  check_failed "full disk, add" 'ulimit -f 1' "$DF" var add NEW_KEY
+  check_failed "full disk, delete" 'ulimit -f 1' "$DF" var delete HF_TOKEN
+  check_failed "full disk, sync" 'ulimit -f 1' "$DF" var sync
+  check_failed "full disk reported as an error" 'trap "" XFSZ; ulimit -f 1' "$DF" var update HF_TOKEN
+  for c in mv chmod; do
+    mkdir -p "$d"; printf '#!/bin/sh\nexit 1\n' > "$d/$c"; chmod +x "$d/$c"
+    check_failed "$c fails, update" 'PATH="$TMP/stub:$PATH"' "$DF" var update HF_TOKEN
+    check_failed "$c fails, add" 'PATH="$TMP/stub:$PATH"' "$DF" var add NEW_KEY
+    rm -rf "$d"
+  done
+  unset DOTFILES_ASSUME
+}
+
+test_leading_blanks() {
+  local out
+  fresh; enable source:mantis
+  ( umask 077; printf "  export MANTIS_URL='u'\n\texport MANTIS_TOKEN='one'\n# dotfiles:off   export HF_TOKEN='off'\n" > "$DOTFILES_TOKENS_FILE" )
+  out=$("$DF" var sync 2>&1); assert_not_contains "$out" "Added" "indented keys count as present"
+  assert_contains "$("$DF" var list)" "HF_TOKEN  (disabled)" "indented then disabled: listed"
+  assert_eq off "$(DOTFILES_ASSUME=yes "$DF" var show HF_TOKEN 2>/dev/null)" "its value is readable"
+  printf two | "$DF" var update MANTIS_TOKEN >/dev/null 2>&1
+  assert_eq "  export MANTIS_URL='u'
+export MANTIS_TOKEN='two'
+# dotfiles:off   export HF_TOKEN='off'" "$(cat "$DOTFILES_TOKENS_FILE")" "update replaces the indented line"
+}
+
+test_sync_never_hides_a_value_set_another_way() {
+  local out
+  fresh; enable source:mantis
+  ( umask 077; printf "MANTIS_TOKEN='other-form-1'; export MANTIS_TOKEN\n" > "$DOTFILES_TOKENS_FILE" )
+  out=$(MANTIS_URL=only-in-env "$DF" var sync 2>&1)
+  assert_eq other-form-1 "$( . "$DOTFILES_TOKENS_FILE"; printf %s "$MANTIS_TOKEN" )" "value kept"
+  assert_not_contains "$(cat "$DOTFILES_TOKENS_FILE")" "export MANTIS_TOKEN=''" "no empty line appended"
+  assert_contains "$out" "MANTIS_TOKEN already has a value" "warns"; assert_not_contains "$out" "other-form-1" "value not printed"
+  assert_contains "$(cat "$DOTFILES_TOKENS_FILE")" "export MANTIS_URL=''" "the caller's environment does not count"
+}
+
+test_symlinked_token_file() {
+  local t="$TMP/vault/real-tokens" DOTFILES_TOKENS_FILE="$TMP/link"
+  export DOTFILES_TOKENS_FILE; mkdir -p "$TMP/vault"; ( umask 077; printf "export K1='one'\n" > "$t" ); ln -s vault/real-tokens "$TMP/link"
+  printf two | "$DF" var update K1 >/dev/null 2>&1; printf three | "$DF" var add K2 >/dev/null 2>&1
+  assert_eq vault/real-tokens "$(readlink "$TMP/link")" "still a link"
+  assert_eq "export K1='two'
+export K2='three'" "$(cat "$t")" "target rewritten"; assert_file_mode 600 "$t"
+  assert_eq real-tokens "$(ls "$TMP/vault")" "no temporary file left"
+  rm -rf "$TMP/link" "$TMP/vault"
+}
+
+test_empty_value_is_translated() {
+  fresh; ( umask 077; echo "export K1=''" > "$DOTFILES_TOKENS_FILE" )
+  assert_eq "K1  (empty)" "$("$DF" var list)" "English"; assert_eq "K1  (vide)" "$(DOTFILES_LANG=fr "$DF" var list)" "French"
+}
+
 run_tests

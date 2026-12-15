@@ -491,6 +491,41 @@ EOF
   assert_contains "$OUT_TK" "MANTIS_URL spans several lines" "warns (backslash)"
 }
 
+test_tokens_toggle_failed_write() {
+  local before
+  tk_state source:mantis <<EOF
+$(printf '# %s\n' $(seq 1 900))
+export MANTIS_TOKEN='secret-1'
+EOF
+  before=$(cat "$DF_TOKENS")
+  OUT_TK=$( ulimit -f 1; pick omz:git; printf '%s' "$OUT_TK" )
+  assert_eq "$before" "$(cat "$DF_TOKENS")" "disable on a full disk: file unchanged"
+  assert_contains "$OUT_TK" "left as it was" "says so"; assert_not_contains "$OUT_TK" "MANTIS_TOKEN disabled" "no success line"
+  pick omz:git; before=$(cat "$DF_TOKENS")
+  OUT_TK=$( ulimit -f 1; pick omz:git source:mantis; printf '%s' "$OUT_TK" )
+  assert_eq "$before" "$(cat "$DF_TOKENS")" "enable on a full disk: file unchanged"
+  assert_not_contains "$OUT_TK" "re-enabled" "no success line"; assert_not_contains "$OUT_TK" "secret-1" "value not printed"
+  assert_eq ".dotfiles-tokens" "$(cd "$HOME" && ls -d .dotfiles-tokens*)" "no temporary file left"
+}
+
+test_tokens_value_set_another_way() {
+  tk_state omz:git <<EOF
+MANTIS_TOKEN=other; export MANTIS_TOKEN
+EOF
+  TYPED='' pick omz:git source:mantis
+  assert_not_contains "$(cat "$DF_TOKENS")" "export MANTIS_TOKEN=" "enable: no empty line that would hide the value"
+  assert_contains "$OUT_TK" "MANTIS_TOKEN already has a value" "enable: warns"
+  tk_state source:mantis <<EOF
+	export MANTIS_URL='u'
+export MANTIS_TOKEN='a'
+[ -n "\${MANTIS_TOKEN:-}" ] || export MANTIS_TOKEN='b'
+EOF
+  pick omz:git
+  assert_contains "$(cat "$DF_TOKENS")" "# dotfiles:off 	export MANTIS_URL='u'" "disable: indented line commented as it is"
+  assert_contains "$OUT_TK" "MANTIS_TOKEN still has a value" "disable: warns that it is still active"
+  assert_not_contains "$OUT_TK" "MANTIS_TOKEN disabled" "disable: does not claim the opposite"
+}
+
 # --- source:mantis-release renamed source:mantis ---
 test_renamed_module_stays_enabled() {
   local out before
@@ -499,6 +534,12 @@ test_renamed_module_stays_enabled() {
   df_modules_available | sed 's/^source:mantis$/source:mantis-release/' > "$DF_CONFIG/modules.known"
   assert_eq "omz:git source:mantis" "$(df_modules_enabled | tr '\n' ' ' | sed 's/ $//')" "old id read as the new one"
   assert_eq "" "$(df_modules_new)" "not offered as a new module"
+  # Known under the old id and switched off: never proposed again, even in a catalog where it is on by default.
+  mkdir -p "$TMP/on"; sed 's/^\(source:mantis|.*|\)off|/\1on|/' "$ROOT/modules.conf" > "$TMP/on/modules.conf"
+  sed '/mantis/d' "$DF_CONFIG/modules.enabled" > "$TMP/on/e"; cp "$DF_CONFIG/modules.enabled" "$TMP/on/keep"; cp "$TMP/on/e" "$DF_CONFIG/modules.enabled"
+  assert_eq on "$(DF_DIR="$TMP/on" df_module_field source:mantis default)" "catalog of this check"
+  ( DF_DIR="$TMP/on"; _df_prechecked source:mantis ) && _t_fail "old id in modules.known not read by the preselection" || _t_pass
+  cp "$TMP/on/keep" "$DF_CONFIG/modules.enabled"
   before=$(cat "$DF_CONFIG/modules.enabled"); DOTFILES_ASSUME=yes "$ROOT/bin/dotfiles" _first-prompt >/dev/null 2>&1
   assert_eq "$before" "$(cat "$DF_CONFIG/modules.enabled")" "first prompt leaves the file alone"
   pick omz:git source:mantis

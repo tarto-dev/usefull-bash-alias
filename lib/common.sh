@@ -69,6 +69,17 @@ df_is_tty() { [ -t 0 ] && [ -t 1 ]; }
 # df_ensure_eol FILE: before an append, end a non-empty FILE with a newline (hand edits may lack one).
 df_ensure_eol() { if [ -s "$1" ] && [ -n "$(tail -c 1 "$1")" ]; then printf '\n' >> "$1"; fi; }
 
+# df_real PATH: physical path of PATH, symlinks followed (PATH itself may not exist).
+df_real() {
+  local p=$1 t n=0
+  while [ -L "$p" ] && [ "$n" -lt 40 ]; do
+    t=$(readlink "$p"); n=$((n + 1))
+    case "$t" in /*) p=$t ;; *) p=$(dirname "$p")/$t ;; esac
+  done
+  if [ -d "$p" ]; then (cd -P "$p" 2>/dev/null && pwd)
+  else t=$(cd -P "$(dirname "$p")" 2>/dev/null && pwd) && printf '%s/%s\n' "${t%/}" "$(basename "$p")"; fi
+}
+
 # df_confirm QUESTION [y|n]: 0 = yes. Never reads without a TTY. QUESTION is already translated (df_t).
 df_confirm() {
   local q=$1 def=${2:-n} hint ans
