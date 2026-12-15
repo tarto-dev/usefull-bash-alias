@@ -139,6 +139,13 @@ test_update_runs_new_code_after_merge() {
   assert_eq yes "$([ -f "$HOME/testinst.marker" ] && echo yes || echo no)" "installer from the new lib ran"
 }
 
+test_update_survives_a_failed_token_sync() {
+  fresh; publish v1.1.0
+  local out rc; out=$(DOTFILES_TOKENS_FILE="$W/no-such-dir/tokens" DOTFILES_ASSUME=defaults "$DF" update --yes 2>&1); rc=$?
+  assert_eq 0 "$rc" "exit 0"; assert_contains "$out" "dotfiles var sync" "warns with the command to run again"
+  assert_eq "$(sha "$U" v1.1.0)" "$(g rev-parse HEAD)" "not rolled back"
+}
+
 test_update_refuses_dirty_tree() {
   fresh; publish v1.1.0
   local head out rc; head=$(g rev-parse HEAD)

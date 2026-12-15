@@ -218,9 +218,9 @@ df_cmd__post_update() {
   case "$rc" in
     0) ;;
     3) df_warn "Update continued despite the compromised values reported above." ;;
-    *) return 1 ;;
+    *) df_warn "Token file not initialised (run \"dotfiles var sync\" to retry)." ;;
   esac
-  # Module steps never fail the update.
+  # Neither the tokens nor the module steps fail the update.
   df_modules_select_install --new || df_warn "Modules: nothing installed or partial install (\"dotfiles modules\" to resume)."
   return 0
 }
