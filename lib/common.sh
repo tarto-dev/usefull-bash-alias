@@ -35,22 +35,46 @@ df_semver_gt() {
   return 1
 }
 
-df_info() { printf '%s\n' "$*"; }
-df_ok()   { printf '✓ %s\n' "$*"; }
-df_warn() { printf '⚠ %s\n' "$*" >&2; }
-df_err()  { printf '✗ %s\n' "$*" >&2; }
+# Messages are English printf formats; lib/i18n/<lang>.tsv maps them (english<TAB>translation).
+# Language: DOTFILES_LANG, else the locale (LC_ALL, LC_MESSAGES, LANG): fr* gives French, anything else English.
+DF_I18N=${DF_I18N:-$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)/i18n}
+df_lang() { case "${DOTFILES_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in fr*) echo fr ;; *) echo en ;; esac; }
+DF_LANG=$(df_lang)
+
+# df_tr MSGID: MSGID translated to DF_LANG, or MSGID itself when there is no translation.
+df_tr() {
+  local t
+  if [ "$DF_LANG" != en ] && [ -f "$DF_I18N/$DF_LANG.tsv" ] \
+    && t=$(DF_K=$1 awk -F'\t' '$1 == ENVIRON["DF_K"] { print $2; f = 1; exit } END { exit !f }' "$DF_I18N/$DF_LANG.tsv"); then
+    printf '%s' "$t"
+  else
+    printf '%s' "$1"
+  fi
+}
+
+# df_t FMT [ARGS...]: printf of the translated FMT (no trailing newline). Keep values in ARGS, never in FMT.
+df_t() { local f; f=$(df_tr "$1"); shift; # shellcheck disable=SC2059
+  printf -- "$f" "$@"; }
+
+# Internal command for the zsh side (ext/dotfiles.zsh): prints MSGID translated.
+df_cmd__tr() { df_tr "$1"; printf '\n'; }
+
+df_info() { printf '%s\n' "$(df_t "$@")"; }
+df_ok()   { printf '✓ %s\n' "$(df_t "$@")"; }
+df_warn() { printf '⚠ %s\n' "$(df_t "$@")" >&2; }
+df_err()  { printf '✗ %s\n' "$(df_t "$@")" >&2; }
 
 df_is_tty() { [ -t 0 ] && [ -t 1 ]; }
 
 # df_ensure_eol FILE: before an append, end a non-empty FILE with a newline (hand edits may lack one).
 df_ensure_eol() { if [ -s "$1" ] && [ -n "$(tail -c 1 "$1")" ]; then printf '\n' >> "$1"; fi; }
 
-# df_confirm QUESTION [y|n]: 0 = yes. Never reads without a TTY.
+# df_confirm QUESTION [y|n]: 0 = yes. Never reads without a TTY. QUESTION is already translated (df_t).
 df_confirm() {
   local q=$1 def=${2:-n} hint ans
   case "${DOTFILES_ASSUME:-}" in yes) return 0 ;; no) return 1 ;; esac
   df_is_tty || return 1
-  if [ "$def" = y ]; then hint='[O/n]'; else hint='[o/N]'; fi
+  if [ "$def" = y ]; then hint=$(df_tr '[Y/n]'); else hint=$(df_tr '[y/N]'); fi
   printf '%s %s ' "$q" "$hint" >&2
   read -r ans </dev/tty || return 1
   case "${ans:-$def}" in y|Y|o|O|yes|oui) return 0 ;; *) return 1 ;; esac

@@ -82,12 +82,12 @@ lc-release() {
   if [ ! -x "$GREP" ]; then GREP="$(command -v grep 2>/dev/null)"; fi
   if [ ! -x "$TR" ];   then TR="$(command -v tr 2>/dev/null)";     fi
 
-  if [ -z "$GIT" ]  || [ ! -x "$GIT" ];  then echo "lc-release: git introuvable (PATH cassé ?)";  return 127; fi
-  if [ -z "$AWK" ]  || [ ! -x "$AWK" ];  then echo "lc-release: awk introuvable (PATH cassé ?)";  return 127; fi
-  if [ -z "$SORT" ] || [ ! -x "$SORT" ]; then echo "lc-release: sort introuvable (PATH cassé ?)"; return 127; fi
-  if [ -z "$SED" ]  || [ ! -x "$SED" ];  then echo "lc-release: sed introuvable (PATH cassé ?)";  return 127; fi
-  if [ -z "$GREP" ] || [ ! -x "$GREP" ]; then echo "lc-release: grep introuvable (PATH cassé ?)"; return 127; fi
-  if [ -z "$TR" ]   || [ ! -x "$TR" ];   then echo "lc-release: tr introuvable (PATH cassé ?)";   return 127; fi
+  if [ -z "$GIT" ]  || [ ! -x "$GIT" ];  then echo "lc-release: git not found (broken PATH?)";  return 127; fi
+  if [ -z "$AWK" ]  || [ ! -x "$AWK" ];  then echo "lc-release: awk not found (broken PATH?)";  return 127; fi
+  if [ -z "$SORT" ] || [ ! -x "$SORT" ]; then echo "lc-release: sort not found (broken PATH?)"; return 127; fi
+  if [ -z "$SED" ]  || [ ! -x "$SED" ];  then echo "lc-release: sed not found (broken PATH?)";  return 127; fi
+  if [ -z "$GREP" ] || [ ! -x "$GREP" ]; then echo "lc-release: grep not found (broken PATH?)"; return 127; fi
+  if [ -z "$TR" ]   || [ ! -x "$TR" ];   then echo "lc-release: tr not found (broken PATH?)";   return 127; fi
 
   "$GIT" fetch --all --prune >/dev/null 2>&1 || true
 
