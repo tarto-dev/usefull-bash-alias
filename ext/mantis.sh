@@ -279,6 +279,22 @@ mantis_status() {
   jq -n --arg id "$sid" '{status: {id: ($id | tonumber)}}' | mantis_patch "$id" "$old" .status.id '.status | title' "$sid"
 }
 
+# mantis_user_id ISSUE_JSON USER: id of the one person allowed to handle the ticket whose user name, or else
+# full name, is USER. Mantis unassigns the ticket when it gets a name it does not know: never send one.
+mantis_user_id() {
+  local users found project
+  project=$(mantis_get "$1" '.issues[0].project.name | line')
+  users=$(mantis_api GET "projects/$(mantis_get "$1" '.issues[0].project.id | tonumber')/handlers") || return 1
+  found=$(mantis_get "$users" --arg want "$2" '
+    def named(f): [(.users // [])[] | select(f // "" | lower == ($want | lower))];
+    (named(.name) | select(. != [])) // named(.real_name) | .[] | "\(.id)\t\(.name | line)"') || return 1
+  case "$found" in
+    '') df_err "No user \"%s\" can be assigned in the project %s: nothing sent." "$2" "$project"; return 1 ;;
+    *$'\n'*) df_err "Several people are called \"%s\": nothing sent. Give a user name: %s." "$2" "$(printf '%s\n' "$found" | awk -F'\t' '{ printf "%s%s", s, $2; s = ", " }')"; return 1 ;;
+  esac
+  printf '%s\n' "${found%%$'\t'*}"
+}
+
 mantis_assign() {
   local id value json me old uid=''
   mantis_args "$@" || return
@@ -301,11 +317,8 @@ mantis_assign() {
       [ -n "$value" ] || { mantis_cancelled; return; }
     fi
   fi
-  if [ -n "$uid" ]; then
-    jq -n --arg id "$uid" '{handler: {id: ($id | tonumber)}}' | mantis_patch "$id" "$old" .handler.id '.handler | person' "$uid"
-  else
-    jq -n --arg name "$value" '{handler: {name: $name}}' | mantis_patch "$id" "$old" .handler.name '.handler | person' "$value"
-  fi
+  [ -n "$uid" ] || uid=$(mantis_user_id "$json" "$value") || return
+  jq -n --arg id "$uid" '{handler: {id: ($id | tonumber)}}' | mantis_patch "$id" "$old" .handler.id '.handler | person' "$uid"
 }
 
 # mantis_keep FILE: the note was not sent, do not lose what was typed in the editor.
@@ -329,11 +342,13 @@ mantis_note() {
     shift
   done
   branch=$(mantis_branch_id)
-  # "mantis-note 500 errors are fixed": is 500 the ticket, or the first word of a note for the branch's?
+  # "mantis-note 500 errors are fixed", "mantis-note 404 fixed": is the number the ticket, or the start of
+  # a note for the branch's? Only a quoted text with blanks leaves no doubt.
+  case "$text" in ''|*[[:space:]]*) ;; *) words=2 ;; esac
   if [ "$words" -gt 1 ] && [ -n "${id:-}" ] && [ -n "$branch" ] && [ "$id" != "$branch" ]; then
     json=$(mantis_issue "$id") || return
     df_confirm "$(df_t "Add this note to #%s %s (the branch is for #%s)?" "$id" "$(mantis_get "$json" '.issues[0].summary | line')" "$branch")" n || {
-      df_warn "Nothing sent to #%s. Quote the text to leave no doubt: mantis-note ID \"text\"." "$id"; return 1; }
+      df_warn "Nothing sent: the note for #%s needs a yes (in a script: DOTFILES_ASSUME=yes)." "$id"; return 1; }
   fi
   id=$(mantis_id ${id+"$id"}) || return
   if [ -n "$text" ]; then :

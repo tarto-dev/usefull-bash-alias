@@ -39,9 +39,15 @@ case "$method $url" in
   *"/issues?"*) f=list ;;
   *"/config?"*) f=config ;;
   *"/users/me") f=me ;;
+  *"/handlers") f=handlers; [ -z "$STUB_LOOKUP_CODE" ] || STUB_CODE=$STUB_LOOKUP_CODE ;;
   *) f=issue ;;
 esac
-cat "$FIX/$f.json"
+# As seen live: a handler name Mantis does not know gets a 200 and leaves the ticket assigned to nobody.
+if [ "$f" = patched ] && jq -e '.handler.name' "$LOG/body" >/dev/null 2>&1; then
+  jq --slurpfile b "$LOG/body" --slurpfile h "$FIX/handlers.json" \
+    '($b[0].handler.name) as $n | [$h[0].users[] | select(.name == $n)] as $u
+     | if $u == [] then del(.issues[0].handler) else .issues[0].handler = $u[0] end' "$FIX/issue.json"
+else cat "$FIX/$f.json"; fi
 printf '\n%s' "${STUB_CODE:-200}"
 EOF
 cat > "$TMP/bin/fzf" <<'EOF'
@@ -71,6 +77,9 @@ issue 2
 jq -n '{issues: [{id: 12345, summary: "Cart total", status: {id: 10, name: "new", label: "nouveau"}, project: {id: 7, name: "Shop"}},
   {id: 12399, summary: "Tab\there \u001b[1mbold", status: {id: 50, name: "assigned", label: "affecté"}, project: {id: 7, name: "Shop"}}]}' > "$FIX/list.json"
 jq -n '{id: 8, name: "me.login", real_name: "Mia Me", email: "me@example.com"}' > "$FIX/me.json"
+jq -n '{users: [{id: 4, name: "asmith", real_name: "Al Smith", email: "asmith@example.com", access_level: {id: 55}}, {id: 6, name: "bob"},
+  {id: 5, name: "Kim@example.com", real_name: "Kim É", email: "other@example.com"}, {id: 11, name: "twin.a", real_name: "Sam Twin"}, {id: 12, name: "twin.b", real_name: "sam twin"},
+  {id: 13, name: "Al Smith", real_name: "Someone Else"}, {id: 14, name: "a\"b$(id)", real_name: ""}]}' > "$FIX/handlers.json"
 config() { # WORKFLOW_JSON
   jq -n --argjson w "$1" '{configs: [{option: "status_enum_string", value: [
       {id: 10, name: "new", label: "nouveau"}, {id: 20, name: "feedback", label: "en attente d'\''info"},
@@ -340,15 +349,37 @@ test_status_picker() {
   config "$WF"
 }
 
+# assigned ID: the answer of a successful PATCH.
+assigned() { patched "$(jq -c --argjson id "$1" '{handler: (.users[] | select(.id == $id))}' "$FIX/handlers.json")"; }
+
 test_assign_argument() {
-  patched '{"handler":{"id":4,"name":"asmith","real_name":"Al Smith"}}'
-  run_m assign 12345 asmith
-  assert_eq '{"handler":{"name":"asmith"}}' "$(jq -c . "$LOG/body")" "name sent"; assert_contains "$(cat "$LOG/headers")" "X-HTTP-Method-Override: PATCH" "override"
-  assert_contains "$OUT" "nobody -> Al Smith" "old -> new"
-  patched '{"handler":{"id":5,"name":"Kim@example.com","real_name":"Kim K"}}'
-  run_m assign 12345 kim@example.com; assert_eq 0 "$RC" "user name that is an e-mail address"; assert_eq "kim@example.com" "$(jq -r .handler.name "$LOG/body")" "sent as is"
-  run_m assign 12345 'a"b$(id)'; assert_eq 'a"b$(id)' "$(jq -r .handler.name "$LOG/body")" "name is data"; assert_eq 1 "$RC" "other handler in the answer -> 1"
+  local w id
+  while IFS='|' read -r w id; do
+    assigned "$id"; run_m assign 12345 "$w"
+    assert_eq 0 "$RC" "$w: exit 0"; assert_eq "{\"handler\":{\"id\":$id}}" "$(jq -c . "$LOG/body")" "$w: id sent, never a name"
+  done <<'EOF'
+asmith|4
+ASMITH|4
+kim@example.com|5
+kim é|5
+al smith|13
+a"b$(id)|14
+EOF
+  assert_contains "$(cat "$LOG/requests")" "GET https://mantis.example.com/api/rest/projects/7/handlers" "looked up in the project of the ticket"
+  assert_contains "$(cat "$LOG/headers")" "X-HTTP-Method-Override: PATCH" "override"
+  assigned 4; run_m assign 12345 asmith; assert_contains "$OUT" "nobody -> Al Smith" "old -> new"
   run_m assign 12345; assert_eq 2 "$RC" "no USER, no terminal -> 2"; assert_eq 0 "$(writes)" "nothing sent"
+  patched '{}'; run_m assign 12345 asmith; assert_eq 1 "$RC" "handler missing in the answer -> 1"
+}
+
+test_assign_unknown_or_ambiguous_user() {
+  patched '{}'
+  run_m assign 12345 nobody.here; assert_eq 1 "$RC" "unknown user -> 1"; assert_eq 0 "$(writes)" "unknown user: nothing sent"
+  assert_contains "$OUT" '"nobody.here"' "names the input"; assert_contains "$OUT" "Shop" "names the project"
+  run_m assign 12345 other@example.com; assert_eq 0 "$(writes)" "the e-mail field is not a user name"
+  run_m assign 12345 "Sam Twin"; assert_eq 1 "$RC" "two people with that name -> 1"; assert_eq 0 "$(writes)" "nothing sent"
+  assert_contains "$OUT" "twin.a, twin.b" "lists their user names"
+  STUB_LOOKUP_CODE=403 run_m assign 12345 asmith; assert_eq 1 "$RC" "lookup refused -> 1"; assert_eq 0 "$(writes)" "lookup refused: nothing sent"
 }
 
 test_assign_picker() {
@@ -365,7 +396,9 @@ test_assign_picker() {
   FZF_PICK= tty_m assign 12345; assert_eq 1 "$RC" "Esc -> 1"; assert_eq 0 "$(writes)" "Esc sends nothing"
   if command -v python3 >/dev/null 2>&1; then
     reset_log; OUT=$(FZF_PICK=other pty_run '"$ROOT/ext/mantis.sh" assign 12345' 'User name' 'bob\r'); assert_eq 0 $? "other...: exit 0"
-    assert_eq '{"handler":{"name":"bob"}}' "$(jq -c . "$LOG/body")" "typed name sent"
+    assert_eq '{"handler":{"id":6}}' "$(jq -c . "$LOG/body")" "typed name resolved to its id"
+    reset_log; OUT=$(FZF_PICK=other pty_run '"$ROOT/ext/mantis.sh" assign 12345' 'User name' 'unknown-user\r'); assert_eq 1 $? "other..., unknown: 1"
+    assert_eq 0 "$(writes)" "other..., unknown: nothing sent"
     reset_log; OUT=$(FZF_PICK=other pty_run '"$ROOT/ext/mantis.sh" assign 12345' 'User name' '\r'); assert_eq 1 $? "other... then Enter: cancelled"
     assert_eq 0 "$(writes)" "nothing sent"
   fi
@@ -420,6 +453,8 @@ test_note_number_in_front_of_loose_words() {
   local s='cd "$TMP/repo"; "$ROOT/ext/mantis.sh" note 500 errors are fixed'
   reset_log; OUT=$(on_branch fix/12345-x; "$M" note 500 errors are fixed 2>&1 </dev/null); assert_eq 1 $? "no terminal -> 1"
   assert_eq 0 "$(writes)" "nothing sent"; assert_contains "$OUT" "#500" "names the target"
+  reset_log; OUT=$(on_branch fix/12345-x; "$M" note 404 fixed 2>&1 </dev/null); assert_eq 1 $? "one loose word: asks too"; assert_eq 0 "$(writes)" "one loose word: nothing sent"
+  reset_log; ( on_branch fix/12345-x; "$M" note 12345 fixed >/dev/null 2>&1 </dev/null ); assert_eq 1 "$(writes)" "one word, ID of the branch: no question"
   reset_log; ( on_branch fix/12345-x; "$M" note 12345 errors are fixed >/dev/null 2>&1 </dev/null ); assert_eq 1 "$(writes)" "same ID as the branch: no question"
   reset_log; ( on_branch fix/12345-x; "$M" note 500 "errors are fixed" >/dev/null 2>&1 </dev/null ); assert_eq 1 "$(writes)" "quoted text: no question"
   reset_log; ( on_branch develop; "$M" note 500 errors are fixed >/dev/null 2>&1 </dev/null ); assert_eq 1 "$(writes)" "branch without an ID: no question"

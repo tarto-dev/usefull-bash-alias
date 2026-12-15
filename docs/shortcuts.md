@@ -82,7 +82,7 @@ Module `source:mantis`, off by default. Needs `curl` and `jq`, plus `MANTIS_URL`
 | `mantis-changes [ID]` | List every change of the ticket, oldest first |
 | `mantis-list` | Choose one of your open tickets and show it. Piped, it prints one tab-separated line per ticket: ID, status, project, summary |
 | `mantis-status [ID] [STATUS]` | Change the status. `STATUS` is a name or a label; without it, choose among those the workflow allows |
-| `mantis-assign [ID] [USER]` | Assign the ticket to a user name; without it, choose among the people on the ticket, or type a name |
+| `mantis-assign [ID] [USER]` | Assign the ticket. `USER` is a user name or a full name, among the people who can be assigned in the project; without it, choose among the people on the ticket, or type a name |
 | `mantis-note [ID] [--public] [TEXT]` | Add a note from `TEXT`, stdin or `$EDITOR`. Private unless `--public`, which asks for confirmation |
 | `mantis-open [ID]` | Open the ticket in the browser |
 

@@ -282,5 +282,7 @@ No command to open a browser (%s). Open it yourself: %s	Aucune commande pour ouv
 Unknown command: %s. Run "mantis --help".	Commande inconnue : %s. Lancez « mantis --help ».
 MANTIS_URL starts with http://: the token travels in clear. Use https:// if the server has it.	MANTIS_URL commence par http:// : le token circule en clair. Passez en https:// si le serveur le permet.
 Add this note to #%s %s (the branch is for #%s)?	Ajouter cette note à #%s %s (la branche concerne #%s) ?
-Nothing sent to #%s. Quote the text to leave no doubt: mantis-note ID "text".	Rien n'a été envoyé à #%s. Mettez le texte entre guillemets pour lever le doute : mantis-note ID "texte".
+Nothing sent: the note for #%s needs a yes (in a script: DOTFILES_ASSUME=yes).	Rien n'a été envoyé : la note pour #%s demande un oui (en script : DOTFILES_ASSUME=yes).
+No user "%s" can be assigned in the project %s: nothing sent.	Aucun utilisateur « %s » ne peut être assigné dans le projet %s : rien n'a été envoyé.
+Several people are called "%s": nothing sent. Give a user name: %s.	Plusieurs personnes s'appellent « %s » : rien n'a été envoyé. Donnez un nom d'utilisateur : %s.
 : 	 : 
