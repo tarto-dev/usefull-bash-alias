@@ -2,7 +2,9 @@
 here=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(dirname "$here")
 . "$here/assert.sh"
+export DOTFILES_DIR="$ROOT"
 . "$ROOT/lib/common.sh"
+. "$ROOT/lib/modules.sh"
 
 TSV="$ROOT/lib/i18n/fr.tsv"
 
@@ -16,6 +18,7 @@ _msgids() {
   grep -rhoE "(df_(t|tr)|_tr) '[^']*'" "$ROOT/lib" "$ROOT/bin" "$ROOT/ext" | sed -E "s/^[a-z_]+ '//; s/'\$//"
   sed -n "/<<'USAGE'/,/^USAGE/p" "$ROOT/bin/dotfiles" | sed '1d;$d' | cut -d';' -f2
   grep -hoE 'echo "[a-z][a-z ]+"; return 0' "$ROOT/lib/update.sh" | sed -E 's/^echo "//; s/"; return 0$//'
+  grep -v '^#' "$ROOT/modules.conf" | grep '|' | cut -d'|' -f6
 }
 
 test_catalog_format() {
@@ -58,6 +61,7 @@ test_translated_output() {
   assert_eq "✓ tool:fzf installé" "$(DF_LANG=fr df_ok '%s installed' tool:fzf)" "French with an argument"
   assert_eq "unknown id" "$(DF_LANG=fr df_tr 'unknown id')" "missing translation falls back to English"
   assert_eq "[O/n]" "$(DF_LANG=fr df_tr '[Y/n]')" "confirm hint translated"
+  assert_eq "Thème Powerlevel10k" "$(DF_LANG=fr df_module_field script:p10k description)" "module description translated"
 }
 
 test_values_are_not_formats() {

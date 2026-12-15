@@ -165,3 +165,38 @@ GitHub release not created (gh failed): gh release create %s --notes-from-tag	Re
 Open a new terminal to load the new modules.	Ouvrez un nouveau terminal pour charger les nouveaux modules.
 Open a new terminal to load the update.	Ouvrez un nouveau terminal pour charger la mise à jour.
 %s = %s	%s = %s
+Oh My Zsh git aliases and functions	Alias et fonctions git d'Oh My Zsh
+urlencode / urldecode on the command line	urlencode / urldecode en ligne de commande
+Notification when a long command ends	Notification quand une commande longue se termine
+Suggestions from your history	Suggestions basées sur l'historique
+Command line highlighting	Coloration de la ligne de commande
+Interactive history search	Recherche interactive dans l'historique
+docker completions	Complétions docker
+docker-compose aliases and completions	Alias et complétions docker-compose
+composer aliases and completions	Alias et complétions composer
+Press Esc twice to prefix the command with sudo	Double Échap pour préfixer la commande par sudo
+System aliases (ls, navigation, tools)	Alias système (ls, navigation, outils)
+Git aliases	Alias git
+macOS aliases	Alias spécifiques à macOS
+Linux and WSL aliases	Alias spécifiques à Linux et WSL
+Git functions	Fonctions git
+File functions (extract, etc.)	Fonctions fichiers (extract, etc.)
+Network functions	Fonctions réseau
+Utility functions	Fonctions utilitaires
+lc-release function (release notes)	Fonction lc-release (notes de version)
+Assisted commits (smart-commit)	Commits assistés (smart-commit)
+mantis-release and release-notes aliases (Mantis)	Alias GM mantis-release et release-notes
+Fuzzy finder for the command line	Recherche floue en ligne de commande
+Smarter cd that learns your folders	cd intelligent qui apprend vos dossiers
+Fixes the previous command	Corrige la commande précédente
+Modern ls (eza)	ls moderne (eza)
+cat with syntax highlighting (bat)	cat avec coloration syntaxique (bat)
+Greeting: fortune, ponysay, lolcat, Kaamelott quotes	Message d'accueil : fortune, ponysay, lolcat, citations Kaamelott
+Powerlevel10k theme	Thème Powerlevel10k
+Docker dev environments (Lando)	Environnements de dev Docker (Lando)
+Readable git diffs (delta)	Diff git lisible (delta)
+AST-based code search and rewrite	Recherche et réécriture de code par AST
+Friendly HTTP client (xh)	Client HTTP simple (xh)
+Command benchmarking	Benchmark de commandes
+Terminal file manager	Explorateur de fichiers en terminal
+Synced, searchable shell history	Historique shell synchronisé et cherchable
