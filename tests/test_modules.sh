@@ -338,7 +338,7 @@ test_check_offers_fix() {
   # One by one: yes to the summary, then no to hyperfine and yes to xh.
   : > "$TMP/calls"; printf 'tool:xh\ntool:ast-grep\n' > "$DF_CONFIG/modules.enabled"
   local out
-  out=$( df_confirm() { echo "Q: $1" >&2; case "$1" in *ast-grep*) return 1 ;; esac; return 0; }
+  out=$( df_confirm() { echo "Q: $1" >&2; case "$1" in (*ast-grep*) return 1 ;; esac; return 0; }
     PATH="$FB:$SYS" df_cmd_check 2>&1 )
   assert_contains "$out" "2 module(s) missing" "summary counts missing modules"
   assert_contains "$out" "Q: Install tool:ast-grep?" "asks per module"
