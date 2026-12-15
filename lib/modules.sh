@@ -87,7 +87,7 @@ _df_prechecked() {
 # DOTFILES_ASSUME=defaults takes the proposed answers (what Enter gives). Returns 1 on cancel and
 # when there is nobody to ask (no TTY, no DOTFILES_ASSUME): nothing is changed then.
 df_modules_select() {
-  local mode=${1:---new} ids id chosen='' def desc on ordered n_on out rc f
+  local mode=${1:---new} ids id chosen='' def desc on ordered n_on out rc f before after
   case "$mode" in --all) ids=$(df_modules_available) ;; --new) ids=$(df_modules_new) ;; *) df_err "Unknown option: %s (--all or --new)" "$mode"; return 2 ;; esac
   [ -n "$ids" ] || return 0
   if [ -z "${DOTFILES_ASSUME:-}" ] && ! df_is_tty; then
@@ -117,6 +117,7 @@ df_modules_select() {
   fi
 
   mkdir -p "$DF_CONFIG"
+  before=$(df_modules_enabled)
   for f in "$DF_CONFIG/modules.enabled" "$DF_CONFIG/modules.known"; do
     [ ! -f "$f" ] || { _df_ids "$f" > "$f.tmp" && mv "$f.tmp" "$f"; } # save renamed ids under their current name
   done
@@ -126,6 +127,11 @@ df_modules_select() {
     _df_list_add "$DF_CONFIG/modules.known" "$id"
   done
   [ -f "$DF_CONFIG/modules.enabled" ] || : > "$DF_CONFIG/modules.enabled"
+  after=$(df_modules_enabled)
+  # Subshell: a token file that cannot be written is reported, the module installs still run.
+  ( df_tokens_follow "$(printf '%s\n' "$before" | grep -vxF -f <(printf '%s\n' "$after"))" \
+    "$(printf '%s\n' "$after" | grep -vxF -f <(printf '%s\n' "$before"))" )
+  return 0
 }
 
 df_cmd__legacy_ids() {

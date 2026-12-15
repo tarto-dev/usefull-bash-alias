@@ -1,6 +1,6 @@
 # dotfiles wrapper: runs the CLI, then applies what only the current shell can do.
 dotfiles() {
-  local before after rc enabled
+  local before after rc enabled key
   before=$(git -C "$DF_DIR" rev-parse HEAD 2>/dev/null)
   [[ $1 == modules ]] && enabled=$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)
   "$DF_DIR/bin/dotfiles" "$@"; rc=$?
@@ -10,7 +10,11 @@ dotfiles() {
       after=$(git -C "$DF_DIR" rev-parse HEAD 2>/dev/null)
       [[ -n $before && $before != $after && -o interactive ]] && exec zsh ;;
     modules)
-      [[ $enabled != "$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)" && -o interactive ]] && exec zsh ;;
+      if [[ $enabled != "$(cat "$DF_CONFIG/modules.enabled" 2>/dev/null)" && -o interactive ]]; then
+        # exec keeps the environment: drop the tokens disabled with their module.
+        for key in ${(f)"$(sed -n 's/^# dotfiles:off export \([A-Z0-9_]*\)=.*/\1/p' "$DF_TOKENS" 2>/dev/null)"}; do unset $key; done
+        exec zsh
+      fi ;;
     uninstall) ;;  # never reload: the repo this shell would source may be gone
     var)
       case $2 in

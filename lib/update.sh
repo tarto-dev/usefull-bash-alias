@@ -213,6 +213,7 @@ df_cmd__post_update() {
   local rc
   df_link || { df_err "Cannot create the links in %s." "$HOME"; return 1; }
   df_ensure_local_files || { df_err "Cannot create the local files (~/.zshrc.local, ~/.gitconfig.local)."; return 1; }
+  df_modules_migrate # before the sync, which adds the keys of the enabled modules
   ( df_cmd_var sync ); rc=$?
   case "$rc" in
     0) ;;
@@ -220,7 +221,6 @@ df_cmd__post_update() {
     *) return 1 ;;
   esac
   # Module steps never fail the update.
-  df_modules_migrate
   df_modules_select_install --new || df_warn "Modules: nothing installed or partial install (\"dotfiles modules\" to resume)."
   return 0
 }

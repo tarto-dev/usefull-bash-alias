@@ -209,6 +209,15 @@ test_wrapper_reloads_after_modules_change() {
   assert_not_contains "$out" "after" "exec zsh when modules.enabled changed"
 }
 
+test_wrapper_drops_disabled_tokens_on_reload() {
+  printf '%s\n' omz:git > "$CFG/modules.enabled"
+  printf "# dotfiles:off export MANTIS_TOKEN='x'\n" > "$HOME/.dotfiles-tokens"
+  echo 'print -r -- "tok=${MANTIS_TOKEN:-none}" > $TMP/tok' > "$ZD/.zshenv" # read by the reloaded shell too
+  MANTIS_TOKEN=old FAKE_ADD_MODULE=1 DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles modules; echo after' </dev/null >/dev/null 2>&1
+  assert_eq "tok=none" "$(cat "$TMP/tok")" "the reloaded shell no longer has a disabled key"
+  rm -f "$ZD/.zshenv" "$HOME/.dotfiles-tokens"
+}
+
 test_wrapper_reloads_even_when_modules_installs_fail() {
   printf '%s\n' omz:git > "$CFG/modules.enabled"
   local out

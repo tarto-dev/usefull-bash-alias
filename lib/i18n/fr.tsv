@@ -61,6 +61,11 @@ show this help	affiche cette aide
 Invalid key: "%s". Expected format: %s (e.g. MANTIS_TOKEN).	Clé invalide : « %s ». Format attendu : %s (ex. MANTIS_TOKEN).
 Cannot create a temporary file next to %s.	Impossible de créer un fichier temporaire à côté de %s.
 Value:	Valeur :
+(disabled)	(désactivé)
+%s spans several lines in %s: left active, comment it by hand if nothing needs it.	%s s'étend sur plusieurs lignes dans %s : laissé actif, commentez-le à la main si rien n'en a besoin.
+%s disabled in %s: scripts outside the dotfiles no longer see it. Its value comes back with the module.	%s désactivé dans %s : les scripts hors des dotfiles ne le voient plus. Sa valeur revient avec le module.
+%s re-enabled with its value	%s réactivé avec sa valeur
+%s is needed by a module you enabled (Enter to fill it in later).	%s est nécessaire à un module que vous activez (Entrée pour le remplir plus tard).
 %s already exists. To change it: dotfiles var update %s	%s existe déjà. Pour le modifier : dotfiles var update %s
 %s does not exist. To add it: dotfiles var add %s	%s n'existe pas. Pour l'ajouter : dotfiles var add %s
 Empty value refused. Run again: dotfiles var %s %s	Valeur vide refusée. Relancez : dotfiles var %s %s

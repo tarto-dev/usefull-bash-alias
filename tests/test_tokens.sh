@@ -7,10 +7,11 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 export HOME="$TMP/home"; mkdir -p "$HOME"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 unset DOTFILES_ASSUME
-export DOTFILES_DIR="$ROOT" DOTFILES_TOKENS_FILE="$TMP/tokens"
+export DOTFILES_DIR="$ROOT" DOTFILES_TOKENS_FILE="$TMP/tokens" XDG_CONFIG_HOME="$TMP/cfg"
 DF="$ROOT/bin/dotfiles"
 
 fresh() { rm -f "$DOTFILES_TOKENS_FILE"; }
+enable() { mkdir -p "$TMP/cfg/dotfiles"; printf '%s\n' "$@" > "$TMP/cfg/dotfiles/modules.enabled"; } # IDS...
 add() { printf '%s' "$2" | "$DF" var add "$1" >/dev/null 2>&1; } # KEY VALUE
 
 . "$ROOT/lib/common.sh"; . "$ROOT/lib/tokens.sh"
@@ -73,7 +74,7 @@ test_show_needs_confirm() {
 }
 
 test_sync_creates_and_completes() {
-  fresh
+  fresh; enable source:mantis
   "$DF" var sync >/dev/null 2>&1
   local k; for k in MANTIS_URL MANTIS_TOKEN HF_TOKEN; do assert_contains "$(cat "$DOTFILES_TOKENS_FILE")" "export $k=" "created has $k"; done
   assert_file_mode 600 "$DOTFILES_TOKENS_FILE"
@@ -116,6 +117,54 @@ test_sync_skips_public_and_short_values() {
   out=$(DOTFILES_DIR="$repo" "$DF" var sync 2>&1); rc=$?
   assert_eq 0 "$rc" "public key and short value are not leaks"
   assert_not_contains "$out" "compromise" "no false alarm"
+}
+
+# A disabled (commented) key, whose value holds a single quote.
+off_file() { ( umask 077; printf "%s\n" "export HF_TOKEN='on'" "# dotfiles:off export MANTIS_TOKEN='se'\\''cret-value-1'" > "$DOTFILES_TOKENS_FILE" ); }
+
+test_disabled_key_list_show_update_add_delete() {
+  local out
+  off_file
+  out=$("$DF" var list)
+  assert_contains "$out" "MANTIS_TOKEN  (disabled)" "list: disabled, no value"
+  assert_contains "$out" "HF_TOKEN  (2 characters)" "list: active key as before"
+  assert_eq "se'cret-value-1" "$(MANTIS_TOKEN=from-env DOTFILES_ASSUME=yes "$DF" var show MANTIS_TOKEN 2>/dev/null)" "show works on a disabled key"
+  printf 'new1' | "$DF" var update MANTIS_TOKEN >/dev/null 2>&1; assert_eq 0 $? "update a disabled key"
+  assert_contains "$(cat "$DOTFILES_TOKENS_FILE")" "
+export MANTIS_TOKEN='new1'" "update writes it active"
+  assert_not_contains "$(cat "$DOTFILES_TOKENS_FILE")" "dotfiles:off" "update leaves no commented copy"
+  off_file; printf 'new2' | "$DF" var add MANTIS_TOKEN >/dev/null 2>&1; assert_eq 0 $? "add a disabled key"
+  assert_eq "new2 1" "$( . "$DOTFILES_TOKENS_FILE"; printf %s "$MANTIS_TOKEN" ) $(grep -c MANTIS_TOKEN "$DOTFILES_TOKENS_FILE")" "add writes it active, once"
+  assert_file_mode 600 "$DOTFILES_TOKENS_FILE"
+  off_file; DOTFILES_ASSUME=yes "$DF" var delete MANTIS_TOKEN >/dev/null 2>&1; assert_eq 0 $? "delete a disabled key"
+  assert_eq "export HF_TOKEN='on'" "$(cat "$DOTFILES_TOKENS_FILE")" "delete removes the line only"
+}
+
+test_sync_follows_modules() {
+  local out before
+  fresh; enable omz:git
+  "$DF" var sync >/dev/null 2>&1
+  out=$(cat "$DOTFILES_TOKENS_FILE")
+  assert_contains "$out" "export HF_TOKEN=" "key without a module always added"
+  assert_not_contains "$out" "MANTIS_" "keys of a disabled module not added"
+  off_file; before=$(cat "$DOTFILES_TOKENS_FILE"); enable source:mantis
+  out=$("$DF" var sync 2>&1)
+  assert_not_contains "$out" "Added: MANTIS_TOKEN" "disabled key counts as present"
+  assert_not_contains "$out" "MANTIS_TOKEN: empty" "disabled key not reported empty"
+  assert_contains "$(cat "$DOTFILES_TOKENS_FILE")" "$before" "disabled line untouched"
+  enable source:mantis-release; fresh; "$DF" var sync >/dev/null 2>&1
+  assert_contains "$(cat "$DOTFILES_TOKENS_FILE")" "export MANTIS_URL=''" "old module id still wants its keys"
+}
+
+test_sync_leak_checks_disabled_values() {
+  local repo="$TMP/offrepo" out rc
+  mkdir -p "$repo"; git -C "$repo" init -q; cp "$ROOT/tokens.example" "$repo/"
+  printf "se'cret-value-1\n" > "$repo/old.txt"; git -C "$repo" add . && git -C "$repo" commit -qm c1
+  off_file
+  out=$(DOTFILES_DIR="$repo" "$DF" var sync 2>&1); rc=$?
+  assert_eq 3 "$rc" "leaked disabled value -> 3"
+  assert_contains "$out" "MANTIS_TOKEN: value found in the repository" "names the disabled key"
+  assert_not_contains "$out" "cret-value" "value not printed"
 }
 
 run_tests
