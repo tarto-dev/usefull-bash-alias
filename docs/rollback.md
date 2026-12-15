@@ -31,14 +31,14 @@ dotfiles rollback 20261214-093000    # a specific backup
 
 ```console
 $ dotfiles rollback
-✓ Retour à 935edc5
+✓ Back to 935edc5
 ```
 
 With no backup yet:
 
 ```console
 $ dotfiles rollback
-✗ Aucune sauvegarde trouvée : rien à restaurer. Une sauvegarde est créée à chaque « dotfiles update ».
+✗ No backup found: nothing to restore. Each "dotfiles update" creates one.
 ```
 
 ## Files

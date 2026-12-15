@@ -15,12 +15,12 @@ Updates follow releases (`vX.Y.Z` tags), never the raw commits on `master`.
 **In the background.** Once a day, a silent `git fetch` looks for a new release. At the next prompt you see the changelog and one question:
 
 ```console
-Nouvelle version des dotfiles : v1.2.0 → v1.3.0
+New dotfiles version: v1.2.0 → v1.3.0
 ...changelog...
-Mettre à jour maintenant ? [o/N/p=plus tard]
+Update now? [y/N/l=later]
 ```
 
-`o` updates, `N` declines, `p` ("later") stays quiet for 24 hours.
+`y` updates, `N` declines, `l` (later) stays quiet for 24 hours. In French the prompt reads `[o/N/p=plus tard]`; both letter sets are accepted.
 
 **On demand.** `dotfiles update` fetches right away and asks the same question. `--yes` skips the question, which is required without a terminal.
 
@@ -37,21 +37,21 @@ Each update:
 
 ```console
 $ dotfiles update
-✓ Déjà à jour (v1.3.0).
+✓ Already up to date (v1.3.0).
 ```
 
 ```console
 $ dotfiles update --yes
-✓ Dotfiles à jour : v1.3.0 (sauvegarde : /home/you/.local/state/dotfiles/backups/20261215-093000).
+✓ Dotfiles updated: v1.3.0 (backup: /home/you/.local/state/dotfiles/backups/20261215-093000).
 ```
 
 When `~/.dotfiles` has local changes:
 
 ```console
 $ dotfiles update
-✗ Le dépôt /home/you/.dotfiles a des modifications non commitées :
+✗ The repository /home/you/.dotfiles has uncommitted changes:
    M zsh/.zshrc
-✗ Commitez-les ou mettez-les de côté, puis relancez. Rien n'a été modifié.
+✗ Commit or stash them, then run again. Nothing changed.
 ```
 
 ## Exit status

@@ -6,7 +6,7 @@ Works on macOS, Linux (apt, dnf, pacman, Homebrew) and WSL.
 
 <p align="center"><img src="docs/img/welcome.svg" alt="A new terminal greets you with a pony quoting Kaamelott" width="640"></p>
 
-> **Language note:** the documentation is in English, but the `dotfiles` command talks in French. Examples show the real output.
+> **Language:** the `dotfiles` command speaks English, or French when your locale is French. Force it with `DOTFILES_LANG=en` or `DOTFILES_LANG=fr` (in `~/.zshrc.local`). See [docs](docs/README.md#language).
 
 ## Table of contents
 
@@ -120,7 +120,7 @@ Secrets live in `~/.dotfiles-tokens` (mode 600, outside the repository), loaded 
 $ dotfiles var
 MANTIS_URL  https…e.com
 MANTIS_TOKEN  AbCdE…vWxYz
-HF_TOKEN  (12 caractères)
+HF_TOKEN  (12 characters)
 ```
 
 `dotfiles var sync` also searches the repository and its history for each value: a value found there is compromised and must be revoked. See [docs/var.md](docs/var.md).
@@ -138,11 +138,11 @@ Do not put secrets in these files: use [tokens](#tokens-and-secrets).
 
 ## Updates and rollback
 
-Updates follow releases (`vX.Y.Z` tags), not the commits on `master`. Once a day a silent background fetch looks for a new release. At the next prompt you see the changelog and answer `o` (update), `N` (no) or `p` (ask again in 24 hours).
+Updates follow releases (`vX.Y.Z` tags), not the commits on `master`. Once a day a silent background fetch looks for a new release. At the next prompt you see the changelog and answer `y` (update), `N` (no) or `l` (later: ask again in 24 hours).
 
 ```console
 $ dotfiles update
-✓ Déjà à jour (v1.3.0).
+✓ Already up to date (v1.3.0).
 ```
 
 Before each update a backup goes to `~/.local/state/dotfiles/backups/` (the last 5 are kept). If the update fails, it rolls back on its own. See [docs/update.md](docs/update.md) and [docs/rollback.md](docs/rollback.md).

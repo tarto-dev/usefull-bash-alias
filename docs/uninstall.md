@@ -28,7 +28,7 @@ Without a terminal, it refuses and touches nothing:
 
 ```console
 $ dotfiles uninstall < /dev/null
-⚠ Pas de terminal : désinstallation refusée, rien n'a été modifié. Relancez avec DOTFILES_ASSUME=yes pour confirmer sans question.
+⚠ No terminal: uninstall refused, nothing changed. Run again with DOTFILES_ASSUME=yes to confirm without a question.
 ```
 
 Scripted uninstall (answers yes to both questions, including the deletion of `~/.dotfiles`):

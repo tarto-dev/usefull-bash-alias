@@ -36,21 +36,21 @@ Keys must match `^[A-Z_][A-Z0-9_]*$`.
 
 ```console
 $ dotfiles var add MANTIS_TOKEN
-Valeur :
-✓ MANTIS_TOKEN = (32 caractères)
+Value:
+✓ MANTIS_TOKEN = AbCdE…rStUv
 ```
 
 ```console
 $ dotfiles var
 MANTIS_URL  https…e.com
 MANTIS_TOKEN  AbCdE…vWxYz
-HF_TOKEN  (12 caractères)
+HF_TOKEN  (12 characters)
 ```
 
 ```console
 $ dotfiles var show HF_TOKEN
-⚠ La valeur va s'afficher en clair à l'écran.
-Afficher HF_TOKEN ? [o/N] o
+⚠ The value will be shown in clear on screen.
+Show HF_TOKEN? [y/N] y
 hf_demo12345
 ```
 
@@ -58,14 +58,14 @@ First sync on a new machine:
 
 ```console
 $ dotfiles var sync
-✓ Créé : /home/you/.dotfiles-tokens
-Ajouté : MANTIS_URL
-Ajouté : MANTIS_TOKEN
-Ajouté : HF_TOKEN
-⚠ MANTIS_URL : vide (dotfiles var update MANTIS_URL)
-⚠ MANTIS_TOKEN : vide (dotfiles var update MANTIS_TOKEN)
-⚠ HF_TOKEN : vide (dotfiles var update HF_TOKEN)
-✓ Fichier de tokens à jour.
+✓ Created: /home/you/.dotfiles-tokens
+Added: MANTIS_URL
+Added: MANTIS_TOKEN
+Added: HF_TOKEN
+⚠ MANTIS_URL: empty (dotfiles var update MANTIS_URL)
+⚠ MANTIS_TOKEN: empty (dotfiles var update MANTIS_TOKEN)
+⚠ HF_TOKEN: empty (dotfiles var update HF_TOKEN)
+✓ Token file up to date.
 ```
 
 In a script, `delete` needs `DOTFILES_ASSUME=yes`:
