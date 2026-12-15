@@ -41,6 +41,23 @@ test_loader_legacy_fallback() {
   assert_contains "$out" "git urltools bgnotify zsh-autosuggestions zsh-history-enquirer zsh-syntax-highlighting|powerlevel10k" "legacy set when no enabled file"
 }
 
+test_loader_reads_renamed_module() {
+  local want; want="sources=ext/mantis.zsh"
+  assert_contains "$(plan source:mantis-release)
+" "$want
+" "old id loads the renamed module"
+  assert_contains "$(plan source:mantis-release source:mantis)
+" "$want
+" "both ids: loaded once"
+  printf '%s\n' source:mantis-release > "$CFG/modules.enabled"
+  local out; out=$(zsh -c 'source ~/.zshrc; alias' </dev/null 2>&1)
+  for a in mantis-release release-notes; do
+    assert_contains "
+$out" "
+$a=" "alias $a"
+  done
+}
+
 test_noninteractive_zsh_is_silent() {
   local out rc start end
   printf '%s\n' omz:git tool:fzf tool:atuin script:welcome > "$CFG/modules.enabled"

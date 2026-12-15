@@ -23,7 +23,10 @@ _df_load_plan() {
     # Before the first `dotfiles modules` run: keep what the pre-manifest install loaded.
     ids=("${(@f)$("$DF_DIR/bin/dotfiles" _legacy-ids 2>/dev/null)}")
   fi
-  for id in $ids; do [[ -n $id ]] && enabled[$id]=1; done
+  for id in $ids; do
+    [[ $id == source:mantis-release ]] && id=source:mantis # renamed, see _df_ids in lib/modules.sh
+    [[ -n $id ]] && enabled[$id]=1
+  done
 
   plugins=() _df_sources=() _df_inits=() _df_theme=
   [[ -r $DF_DIR/modules.conf ]] || return 0

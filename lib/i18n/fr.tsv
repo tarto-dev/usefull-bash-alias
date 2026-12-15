@@ -185,7 +185,7 @@ Network functions	Fonctions réseau
 Utility functions	Fonctions utilitaires
 lc-release function (release notes)	Fonction lc-release (notes de version)
 Assisted commits (smart-commit)	Commits assistés (smart-commit)
-mantis-release and release-notes aliases (Mantis)	Alias GM mantis-release et release-notes
+Mantis tickets: read, list, status, assign, note, release notes	Tickets Mantis : lecture, liste, statut, assignation, note, notes de version
 Fuzzy finder for the command line	Recherche floue en ligne de commande
 Smarter cd that learns your folders	cd intelligent qui apprend vos dossiers
 Fixes the previous command	Corrige la commande précédente

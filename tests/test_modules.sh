@@ -362,4 +362,30 @@ test_extract_not_in_manifest() {
   assert_not_contains "$(df_modules_available)" "omz:extract" "extract excluded"
 }
 
+# pick IDS...: run `modules --all` choosing exactly IDS (y/n fallback, output in $PICK_OUT).
+pick() {
+  PICK_OUT=$( PICKED=" $* "
+    df_is_tty() { return 0; }; _df_fzf_ok() { return 1; }
+    df_confirm() { case "$PICKED" in (*" $(printf '%s' "$1" | sed 's/^Enable \([^ ]*\) .*/\1/') "*) return 0 ;; esac; return 1; }
+    df_modules_select --all 2>&1 )
+}
+
+# --- source:mantis-release renamed source:mantis ---
+test_renamed_module_stays_enabled() {
+  local out before
+  reset_state
+  printf 'omz:git\nsource:mantis-release\n' > "$DF_CONFIG/modules.enabled"
+  df_modules_available | sed 's/^source:mantis$/source:mantis-release/' > "$DF_CONFIG/modules.known"
+  assert_eq "omz:git source:mantis" "$(df_modules_enabled | tr '\n' ' ' | sed 's/ $//')" "old id read as the new one"
+  assert_eq "" "$(df_modules_new)" "not offered as a new module"
+  before=$(cat "$DF_CONFIG/modules.enabled"); DOTFILES_ASSUME=yes "$ROOT/bin/dotfiles" _first-prompt >/dev/null 2>&1
+  assert_eq "$before" "$(cat "$DF_CONFIG/modules.enabled")" "first prompt leaves the file alone"
+  pick omz:git source:mantis
+  assert_eq "omz:git source:mantis" "$(tr '\n' ' ' < "$DF_CONFIG/modules.enabled" | sed 's/ $//')" "saved once, under the new id"
+  assert_eq 1 "$(grep -c mantis "$DF_CONFIG/modules.known")" "known once too"
+  printf 'source:mantis-release\n' > "$DF_CONFIG/modules.enabled"; pick omz:git
+  assert_eq "omz:git" "$(cat "$DF_CONFIG/modules.enabled")" "can be disabled"
+  assert_contains "$(DOTFILES_UNAME=Linux df_cmd__legacy_ids)" "source:mantis" "still in the pre-manifest set"
+}
+
 run_tests
