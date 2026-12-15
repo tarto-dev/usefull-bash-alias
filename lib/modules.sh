@@ -25,7 +25,7 @@ df_module_field() {
     [ "$id" = "$want" ] || continue
     case "$field" in
       type) printf '%s\n' "$type" ;; target) printf '%s\n' "$target" ;; default) printf '%s\n' "$def" ;;
-      os) printf '%s\n' "$mos" ;; description) printf '%s\n' "$desc" ;;
+      os) printf '%s\n' "$mos" ;; description) printf '%s\n' "$(df_tr "$desc")" ;;
     esac
     break
   done
