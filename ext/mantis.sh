@@ -284,7 +284,7 @@ mantis_status() {
 mantis_user_id() {
   local users found project
   project=$(mantis_get "$1" '.issues[0].project.name | line')
-  users=$(mantis_api GET "projects/$(mantis_get "$1" '.issues[0].project.id | tonumber')/handlers") || return 1
+  users=$(mantis_api GET "projects/$(mantis_get "$1" '.issues[0].project.id | tonumber')/handlers?page_size=0") || return 1
   found=$(mantis_get "$users" --arg want "$2" '
     def named(f): [(.users // [])[] | select(f // "" | lower == ($want | lower))];
     (named(.name) | select(. != [])) // named(.real_name) | .[] | "\(.id)\t\(.name | line)"') || return 1

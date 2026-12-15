@@ -39,7 +39,7 @@ case "$method $url" in
   *"/issues?"*) f=list ;;
   *"/config?"*) f=config ;;
   *"/users/me") f=me ;;
-  *"/handlers") f=handlers; [ -z "$STUB_LOOKUP_CODE" ] || STUB_CODE=$STUB_LOOKUP_CODE ;;
+  *"/handlers?page_size=0") f=handlers; [ -z "$STUB_LOOKUP_CODE" ] || STUB_CODE=$STUB_LOOKUP_CODE ;;
   *) f=issue ;;
 esac
 # As seen live: a handler name Mantis does not know gets a 200 and leaves the ticket assigned to nobody.
@@ -365,7 +365,7 @@ kim é|5
 al smith|13
 a"b$(id)|14
 EOF
-  assert_contains "$(cat "$LOG/requests")" "GET https://mantis.example.com/api/rest/projects/7/handlers" "looked up in the project of the ticket"
+  assert_contains "$(cat "$LOG/requests")" "GET https://mantis.example.com/api/rest/projects/7/handlers?page_size=0" "looked up in the project of the ticket"
   assert_contains "$(cat "$LOG/headers")" "X-HTTP-Method-Override: PATCH" "override"
   assigned 4; run_m assign 12345 asmith; assert_contains "$OUT" "nobody -> Al Smith" "old -> new"
   run_m assign 12345; assert_eq 2 "$RC" "no USER, no terminal -> 2"; assert_eq 0 "$(writes)" "nothing sent"
