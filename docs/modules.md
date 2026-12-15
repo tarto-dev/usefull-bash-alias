@@ -16,7 +16,7 @@ Opens the module checklist:
 - otherwise, one yes/no question per module:
 
   ```console
-  Activer tool:yazi (Explorateur de fichiers en terminal) ? [o/N]
+  Enable tool:yazi (Terminal file manager)? [y/N]
   ```
 
 The preselection follows your current choices. Modules you have never seen are preselected according to their default.
@@ -27,7 +27,7 @@ Without a terminal nothing changes, unless `DOTFILES_ASSUME=defaults` accepts th
 
 ```console
 $ dotfiles modules < /dev/null
-⚠ Pas de terminal : modules inchangés (DOTFILES_ASSUME=defaults pour accepter la présélection).
+⚠ No terminal: modules unchanged (DOTFILES_ASSUME=defaults accepts the preselection).
 ```
 
 When a release adds modules, [`dotfiles update`](update.md) offers only those, once, without touching your previous choices.

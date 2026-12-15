@@ -19,7 +19,7 @@ An unknown command points here:
 
 ```console
 $ dotfiles frobnicate
-✗ Commande inconnue : frobnicate. Lancez « dotfiles help » pour la liste.
+✗ Unknown command: frobnicate. Run "dotfiles help" for the list.
 ```
 
 ## See also

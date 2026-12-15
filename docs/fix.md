@@ -18,13 +18,13 @@ Tools without a package for your system print their manual install link, as in `
 
 ```console
 $ dotfiles fix
-Installation de yazi...
-Installation de atuin...
+Installing yazi...
+Installing atuin...
 ```
 
 ```console
 $ dotfiles fix
-✓ Rien à réparer : tous les modules activés sont installés.
+✓ Nothing to fix: every enabled module is installed.
 ```
 
 After installing Homebrew on Linux:
