@@ -266,4 +266,16 @@ test_internal_commands_exist() {
   assert_eq "" "$("$ROOT/bin/dotfiles" _first-prompt </dev/null 2>&1)" "_first-prompt silent without tty"
 }
 
+test_smart_commit_mantis_link() {
+  local bin="$TMP/scbin" run='source $DOTFILES_DIR/ext/smart-commit.zsh; smart-commit'
+  mkdir -p "$bin"; printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$bin/claude"; chmod +x "$bin/claude"
+  git init -q "$TMP/sc"; git -C "$TMP/sc" checkout -q -b fix/12345-x
+  local out; out=$(cd "$TMP/sc" && PATH="$bin:$PATH" MANTIS_URL=https://mantis.example.com/ zsh -c "$run" 2>&1)
+  assert_contains "$out" "Refs: [#NNNNN](https://mantis.example.com/view.php?id=NNNNN)
+- Provide summary" "link built from MANTIS_URL"
+  out=$(cd "$TMP/sc" && unset MANTIS_URL && PATH="$bin:$PATH" zsh -c "$run" 2>&1)
+  assert_not_contains "$out" "view.php" "no link without MANTIS_URL"; assert_contains "$out" "one by one
+- Provide summary" "the line is gone"
+}
+
 run_tests
