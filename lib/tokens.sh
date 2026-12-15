@@ -11,22 +11,22 @@ df_mask() {
 # df_var_get KEY: print the value (internal use). The file is ours, so sourcing is safe.
 df_var_get() {
   [ -f "$DF_TOKENS" ] || return 0
-  ( eval "$(sed -n "s/^$_DF_OFF\([[:blank:]]*export $1=\)/\1/p" "$DF_TOKENS")" >/dev/null 2>&1
+  ( eval "$(sed -n "s/^$_DF_OFF\(export $1=\)/\1/p" "$DF_TOKENS")" >/dev/null 2>&1
     . "$DF_TOKENS" >/dev/null 2>&1; eval "printf '%s' \"\${$1-}\"" )
 }
 
 # _df_var_has KEY: KEY is in the file, disabled or not. _df_var_off KEY: it is there, disabled.
-_df_var_has() { [ -f "$DF_TOKENS" ] && grep -Eq "^($_DF_OFF)?[[:blank:]]*export $1=" "$DF_TOKENS"; }
-_df_var_off() { _df_var_has "$1" && ! grep -q "^[[:blank:]]*export $1=" "$DF_TOKENS"; }
+_df_var_has() { [ -f "$DF_TOKENS" ] && grep -Eq "^($_DF_OFF)?export $1=" "$DF_TOKENS"; }
+_df_var_off() { _df_var_has "$1" && ! grep -q "^export $1=" "$DF_TOKENS"; }
 
 # _df_var_elsewhere KEY: sourcing the file alone, without this environment, gives KEY a value, whatever
-# the form of the line (the functions above only know "export KEY=").
+# the form of the line: indented, in an if block... (the functions above only know "export KEY=").
 _df_var_elsewhere() {
   [ -f "$DF_TOKENS" ] || return 1
   [ -n "$(env -i HOME="$HOME" PATH="$PATH" "${BASH:-bash}" --norc --noprofile -c '. "$1" >/dev/null 2>&1; printf %s "${!2}"' _ "$(df_real "$DF_TOKENS")" "$1" 2>/dev/null)" ]
 }
 
-_df_var_keys() { [ -f "$DF_TOKENS" ] && sed -En "s/^($_DF_OFF)?[[:blank:]]*export ([A-Z_][A-Z0-9_]*)=.*/\2/p" "$DF_TOKENS"; return 0; }
+_df_var_keys() { [ -f "$DF_TOKENS" ] && sed -En "s/^($_DF_OFF)?export ([A-Z_][A-Z0-9_]*)=.*/\2/p" "$DF_TOKENS"; return 0; }
 
 _df_var_check_key() {
   case "$1" in
@@ -41,17 +41,13 @@ _df_var_line() {
   printf "export %s='%s'\n" "$1" "$v"
 }
 
-# _df_bare LINE: LINE without the disabled mark and the leading blanks, in $BARE.
-_df_bare() { BARE=${1#"$_DF_OFF"}; BARE=${BARE#"${BARE%%[![:blank:]]*}"}; }
-
 # _df_tokens_filter set|drop|off|on|append KEY [TEXT]: stdin with KEY's line given the value TEXT (added at
 # the end when missing), dropped, disabled or enabled as it was; append adds TEXT after the last line.
 _df_tokens_filter() {
-  local op=$1 key=$2 line found= BARE
+  local op=$1 key=$2 line found=
   while IFS= read -r line || [ -n "$line" ]; do
-    _df_bare "$line"
-    case "$BARE" in
-      "export $key="*)
+    case "$line" in
+      "export $key="*|"${_DF_OFF}export $key="*)
         found=1
         case "$op" in
           set) _df_var_line "$key" "$3" ;;
@@ -93,6 +89,7 @@ _df_var_read() {
 
 _df_var_write() { # add|update KEY
   local mode=$1 key=$2 v
+  if ! _df_var_has "$key" && _df_var_elsewhere "$key"; then _df_warn_elsewhere "$key"; exit 1; fi
   if [ "$mode" = add ]; then
     _df_var_has "$key" && ! _df_var_off "$key" && { df_err "%s already exists. To change it: dotfiles var update %s" "$key" "$key"; exit 1; }
   else
@@ -120,17 +117,16 @@ _df_key_wanted() { [ "$1" = - ] || _df_mods_in "$1" "$(df_modules_enabled)"; } #
 
 # _df_var_multiline KEY: the value goes on after the first line (open quote or final backslash).
 _df_var_multiline() {
-  local line BARE
+  local line
   while IFS= read -r line || [ -n "$line" ]; do
-    _df_bare "$line"
-    case "$BARE" in "export $1="*\\) return 0 ;; "export $1="*) ;; *) continue ;; esac
+    case "$line" in "export $1="*\\) return 0 ;; "export $1="*) ;; *) continue ;; esac
     printf '%s\n' "$line" | "${BASH:-bash}" -n 2>/dev/null || return 0
   done < "$DF_TOKENS"
   return 1
 }
 
-# An empty line added after it would hide the value.
-_df_warn_elsewhere() { df_warn "%s already has a value in %s, on a line that is not \"export %s=...\": not added." "$1" "$DF_TOKENS" "$1"; }
+# Such a line is never rewritten (it may be in an if block), nor hidden by another one added after it.
+_df_warn_elsewhere() { df_warn "%s already has a value in %s, on a line that does not start with \"export %s=\": nothing changed, edit it by hand." "$1" "$DF_TOKENS" "$1"; }
 
 _df_key_disable() { # KEY
   local off=

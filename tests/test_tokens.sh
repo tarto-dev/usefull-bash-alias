@@ -199,17 +199,23 @@ test_failed_write_keeps_the_file() {
   unset DOTFILES_ASSUME
 }
 
-test_leading_blanks() {
-  local out
-  fresh; enable source:mantis
-  ( umask 077; printf "  export MANTIS_URL='u'\n\texport MANTIS_TOKEN='one'\n# dotfiles:off   export HF_TOKEN='off'\n" > "$DOTFILES_TOKENS_FILE" )
-  out=$("$DF" var sync 2>&1); assert_not_contains "$out" "Added" "indented keys count as present"
-  assert_contains "$("$DF" var list)" "HF_TOKEN  (disabled)" "indented then disabled: listed"
-  assert_eq off "$(DOTFILES_ASSUME=yes "$DF" var show HF_TOKEN 2>/dev/null)" "its value is readable"
-  printf two | "$DF" var update MANTIS_TOKEN >/dev/null 2>&1
-  assert_eq "  export MANTIS_URL='u'
-export MANTIS_TOKEN='two'
-# dotfiles:off   export HF_TOKEN='off'" "$(cat "$DOTFILES_TOKENS_FILE")" "update replaces the indented line"
+test_lines_inside_a_block_are_not_touched() {
+  local before out
+  fresh
+  ( umask 077; cat > "$DOTFILES_TOKENS_FILE" <<'EOF'
+if [ -d / ]; then
+  export MANTIS_TOKEN='first-1'
+else
+  export MANTIS_TOKEN='second-1'
+fi
+export HF_TOKEN='after'
+EOF
+  )
+  before=$(cat "$DOTFILES_TOKENS_FILE")
+  out=$(printf new | "$DF" var update MANTIS_TOKEN 2>&1); assert_eq 1 $? "update refuses"
+  assert_contains "$out" "by hand" "update says what to do"; assert_not_contains "$out" "first-1" "value not printed"
+  printf new | "$DF" var add MANTIS_TOKEN >/dev/null 2>&1; assert_eq 1 $? "add refuses to shadow it"
+  assert_eq "$before" "$(cat "$DOTFILES_TOKENS_FILE")" "file identical"
 }
 
 test_sync_never_hides_a_value_set_another_way() {

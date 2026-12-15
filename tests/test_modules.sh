@@ -516,14 +516,28 @@ EOF
   assert_not_contains "$(cat "$DF_TOKENS")" "export MANTIS_TOKEN=" "enable: no empty line that would hide the value"
   assert_contains "$OUT_TK" "MANTIS_TOKEN already has a value" "enable: warns"
   tk_state source:mantis <<EOF
-	export MANTIS_URL='u'
 export MANTIS_TOKEN='a'
 [ -n "\${MANTIS_TOKEN:-}" ] || export MANTIS_TOKEN='b'
 EOF
   pick omz:git
-  assert_contains "$(cat "$DF_TOKENS")" "# dotfiles:off 	export MANTIS_URL='u'" "disable: indented line commented as it is"
   assert_contains "$OUT_TK" "MANTIS_TOKEN still has a value" "disable: warns that it is still active"
   assert_not_contains "$OUT_TK" "MANTIS_TOKEN disabled" "disable: does not claim the opposite"
+}
+
+test_tokens_disable_leaves_blocks_alone() {
+  local before
+  tk_state source:mantis <<'EOF'
+if [ -d / ]; then
+  export MANTIS_TOKEN='first-1'
+else
+  export MANTIS_TOKEN='second-1'
+fi
+export HF_TOKEN='after'
+EOF
+  before=$(cat "$DF_TOKENS"); pick omz:git
+  assert_eq "$before" "$(cat "$DF_TOKENS")" "if/else block: file identical"
+  assert_contains "$OUT_TK" "MANTIS_TOKEN still has a value" "warns that it is still active"
+  assert_eq after "$( . "$DF_TOKENS"; printf %s "$HF_TOKEN" )" "the next token still loads"
 }
 
 # --- source:mantis-release renamed source:mantis ---

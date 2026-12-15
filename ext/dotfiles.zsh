@@ -1,5 +1,5 @@
 # _df_off_keys: the token keys disabled with their module, one per line.
-_df_off_keys() { sed -n 's/^# dotfiles:off [[:blank:]]*export \([A-Z0-9_]*\)=.*/\1/p' "$DF_TOKENS" 2>/dev/null; }
+_df_off_keys() { sed -n 's/^# dotfiles:off export \([A-Z0-9_]*\)=.*/\1/p' "$DF_TOKENS" 2>/dev/null; }
 
 # dotfiles wrapper: runs the CLI, then applies what only the current shell can do.
 dotfiles() {

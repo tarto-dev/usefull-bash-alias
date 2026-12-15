@@ -63,7 +63,7 @@ Cannot write %s (disk full, permissions?): it is left as it was.	Impossible d'é
 Value:	Valeur :
 (disabled)	(désactivé)
 (empty)	(vide)
-%s already has a value in %s, on a line that is not "export %s=...": not added.	%s a déjà une valeur dans %s, sur une ligne qui n'est pas « export %s=... » : non ajouté.
+%s already has a value in %s, on a line that does not start with "export %s=": nothing changed, edit it by hand.	%s a déjà une valeur dans %s, sur une ligne qui ne commence pas par « export %s= » : rien n'a été modifié, changez-la à la main.
 %s still has a value from another line of %s: it stays active, comment that line by hand if nothing needs it.	%s a encore une valeur, donnée par une autre ligne de %s : il reste actif, commentez cette ligne à la main si rien n'en a besoin.
 %s spans several lines in %s: left active, comment it by hand if nothing needs it.	%s s'étend sur plusieurs lignes dans %s : laissé actif, commentez-le à la main si rien n'en a besoin.
 %s disabled in %s: scripts outside the dotfiles no longer see it. Its value comes back with the module.	%s désactivé dans %s : les scripts hors des dotfiles ne le voient plus. Sa valeur revient avec le module.
