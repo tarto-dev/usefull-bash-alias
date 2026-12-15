@@ -97,6 +97,7 @@ case "$1" in
   _first-prompt|modules)
     t=no; [ -t 0 ] && [ -t 1 ] && t=yes
     echo "$1 tty=$t" >> "$FAKE_LOG"
+    [ -z "${FAKE_DISABLE:-}" ] || echo "# dotfiles:off export $FAKE_DISABLE='x'" >> "$HOME/.dotfiles-tokens"
     [ -z "${FAKE_ADD_MODULE:-}" ] || echo omz:docker >> "$XDG_CONFIG_HOME/dotfiles/modules.enabled" ;;
 esac
 [ "$1" = modules ] && exit "${FAKE_MODULES_RC:-0}"
@@ -211,10 +212,10 @@ test_wrapper_reloads_after_modules_change() {
 
 test_wrapper_drops_disabled_tokens_on_reload() {
   printf '%s\n' omz:git > "$CFG/modules.enabled"
-  printf "# dotfiles:off export MANTIS_TOKEN='x'\n" > "$HOME/.dotfiles-tokens"
-  echo 'print -r -- "tok=${MANTIS_TOKEN:-none}" > $TMP/tok' > "$ZD/.zshenv" # read by the reloaded shell too
-  MANTIS_TOKEN=old FAKE_ADD_MODULE=1 DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles modules; echo after' </dev/null >/dev/null 2>&1
-  assert_eq "tok=none" "$(cat "$TMP/tok")" "the reloaded shell no longer has a disabled key"
+  printf "# dotfiles:off export OLD_OFF='x'\n" > "$HOME/.dotfiles-tokens"
+  echo 'print -r -- "tok=${MANTIS_TOKEN:-none} old=${OLD_OFF:-none}" > $TMP/tok' > "$ZD/.zshenv" # read by the reloaded shell too
+  OLD_OFF=set-elsewhere MANTIS_TOKEN=old FAKE_DISABLE=MANTIS_TOKEN FAKE_ADD_MODULE=1 DOTFILES_DIR="$FD" ZDOTDIR="$ZD" zsh -i -c 'dotfiles modules; echo after' </dev/null >/dev/null 2>&1
+  assert_eq "tok=none old=set-elsewhere" "$(cat "$TMP/tok")" "the reloaded shell loses the key just disabled, not those disabled before"
   rm -f "$ZD/.zshenv" "$HOME/.dotfiles-tokens"
 }
 
