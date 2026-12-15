@@ -69,7 +69,7 @@ _df_fzf_select() {
   fzf --multi --layout=reverse --delimiter='\t' --with-nth=1,2 \
     --bind "load:$binds+first${DF_FZF_EXTRA:-}" \
     --bind 'enter:transform:[ "$FZF_SELECT_COUNT" -eq 0 ] && echo "become(echo __NONE__)" || echo accept' \
-    --header 'Tab : cocher/décocher, Entrée : valider'
+    --header "$(df_tr 'Tab: tick/untick, Enter: confirm')"
 }
 
 # _df_prechecked ID: the proposed answer for ID. Once a selection is saved, the current choice;
@@ -87,10 +87,10 @@ _df_prechecked() {
 # when there is nobody to ask (no TTY, no DOTFILES_ASSUME): nothing is changed then.
 df_modules_select() {
   local mode=${1:---new} ids id chosen='' def desc on ordered n_on out rc
-  case "$mode" in --all) ids=$(df_modules_available) ;; --new) ids=$(df_modules_new) ;; *) df_err "Option inconnue : $mode (--all ou --new)"; return 2 ;; esac
+  case "$mode" in --all) ids=$(df_modules_available) ;; --new) ids=$(df_modules_new) ;; *) df_err "Unknown option: %s (--all or --new)" "$mode"; return 2 ;; esac
   [ -n "$ids" ] || return 0
   if [ -z "${DOTFILES_ASSUME:-}" ] && ! df_is_tty; then
-    df_warn "Pas de terminal : modules inchangés (DOTFILES_ASSUME=defaults pour accepter la présélection)."
+    df_warn "No terminal: modules unchanged (DOTFILES_ASSUME=defaults accepts the preselection)."
     return 1
   fi
   on=$(for id in $ids; do _df_prechecked "$id" && echo "$id"; done)
@@ -103,14 +103,14 @@ df_modules_select() {
   elif [ -z "${DOTFILES_ASSUME:-}" ] && _df_fzf_ok && df_is_tty; then
     out=$(for id in $ordered; do printf '%s\t%s\n' "$id" "$(df_module_field "$id" description)"; done \
       | _df_fzf_select "$n_on"); rc=$?
-    if [ "$rc" -ne 0 ]; then df_warn "Sélection annulée"; return 1; fi
+    if [ "$rc" -ne 0 ]; then df_warn "Selection cancelled"; return 1; fi
     [ "$out" = __NONE__ ] && out=''
     chosen=$(printf '%s\n' "$out" | cut -f1)
   else
     for id in $ordered; do
       def=n; printf '%s\n' "$on" | grep -qxF -- "$id" && def=y
       desc=$(df_module_field "$id" description)
-      if df_confirm "Activer $id ($desc) ?" "$def"; then chosen="$chosen$id
+      if df_confirm "$(df_t "Enable %s (%s)?" "$id" "$desc")" "$def"; then chosen="$chosen$id
 "; fi
     done
   fi
@@ -152,7 +152,7 @@ _df_install_tool() { # ID: 0 ok/skipped, 1 failed
   mgr=$(df_pkg_manager)
   hint=$(_df_target_key "$target" hint)
   if [ "$mgr" != none ] && pkg=$(_df_target_key "$target" "$mgr"); then
-    df_info "Installation de $name..."
+    df_info "Installing %s..." "$name"
     df_pkg_install $pkg
     return $?
   fi
@@ -160,11 +160,12 @@ _df_install_tool() { # ID: 0 ok/skipped, 1 failed
   if [ "$mgr" != brew ] && _df_target_key "$target" brew >/dev/null; then
     for b in ${DF_BREW_CANDIDATES:-/home/linuxbrew/.linuxbrew/bin/brew $HOME/.linuxbrew/bin/brew /opt/homebrew/bin/brew /usr/local/bin/brew}; do
       [ -x "$b" ] || continue
-      df_warn "$name : brew est installé mais pas chargé dans ce shell ($b). Lancez « exec zsh » puis réessayez (sinon ajoutez eval \"\$($b shellenv)\" à ~/.zshrc.local)."
+      df_warn "%s: brew is installed but not loaded in this shell (%s). Run \"exec zsh\" and try again (or add eval \"\$(%s shellenv)\" to ~/.zshrc.local)." "$name" "$b" "$b"
       return 0
     done
   fi
-  df_warn "$name : pas de paquet pour ce système${hint:+, installation manuelle : $hint}"
+  if [ -n "$hint" ]; then df_warn "%s: no package for this system, install it by hand: %s" "$name" "$hint"
+  else df_warn "%s: no package for this system" "$name"; fi
   return 0
 }
 
@@ -173,7 +174,7 @@ _df_install_omz_ext() { # ID
   dest="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/$name"
   [ -d "$dest" ] && return 0
   url=$(df_module_field "$1" target)
-  df_info "Installation du plugin $name..."
+  df_info "Installing plugin %s..." "$name"
   git clone --depth=1 "$url" "$dest"
 }
 
@@ -187,7 +188,7 @@ df_modules_install() {
       omz-ext) _df_install_omz_ext "$id" ;;
       script) fn=$(df_module_field "$id" target); "$fn" ;;
       *) continue ;;
-    esac || { df_warn "Échec de l'installation de $id, les autres modules continuent"; fails=$((fails + 1)); }
+    esac || { df_warn "Installing %s failed, the other modules go on" "$id"; fails=$((fails + 1)); }
   done
   return $fails
 }
@@ -230,16 +231,16 @@ df_cmd_check() {
   missing=$(df_modules_missing)
   for id in $(df_modules_enabled); do
     case "$(df_module_field "$id" type)" in tool|script|omz-ext) ;; *) continue ;; esac
-    if ! printf '%s\n' "$missing" | grep -qxF -- "$id"; then df_ok "$id installé"
+    if ! printf '%s\n' "$missing" | grep -qxF -- "$id"; then df_ok "%s installed" "$id"
     else
       hint=$(_df_target_key "$(df_module_field "$id" target)" hint)
-      df_warn "$id manquant${hint:+ (installation manuelle : $hint)}"
+      if [ -n "$hint" ]; then df_warn "%s missing (install by hand: %s)" "$id" "$hint"; else df_warn "%s missing" "$id"; fi
     fi
   done
   [ -z "$missing" ] && return 0
   n=$(printf '%s\n' "$missing" | wc -l | tr -d ' ')
-  df_confirm "$n module(s) manquant(s) : les installer un par un ?" y || return 1
-  for id in $missing; do df_confirm "Installer $id ?" y && df_modules_install "$id"; done
+  df_confirm "$(df_t "%s module(s) missing: install them one by one?" "$n")" y || return 1
+  for id in $missing; do df_confirm "$(df_t "Install %s?" "$id")" y && df_modules_install "$id"; done
   [ -z "$(df_modules_missing)" ]
 }
 
@@ -249,7 +250,7 @@ df_cmd_doctor() { df_cmd_check "$@"; }
 df_cmd_fix() {
   local todo
   todo=$(df_modules_missing)
-  [ -n "$todo" ] || { df_ok "Rien à réparer : tous les modules activés sont installés."; return 0; }
+  [ -n "$todo" ] || { df_ok "Nothing to fix: every enabled module is installed."; return 0; }
   # shellcheck disable=SC2086
   df_modules_install $todo
 }

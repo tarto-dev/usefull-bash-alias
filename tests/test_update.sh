@@ -79,7 +79,7 @@ test_no_proposal_when_head_ahead_of_tag() {
   assert_eq "" "$(df_release_available)" "tag already in HEAD"
   local out; out=$(DOTFILES_ASSUME=yes "$DF" update 2>&1); local rc=$?
   assert_eq 0 "$rc" "update exit 0"
-  assert_contains "$out" "Déjà à jour" "already up to date"
+  assert_contains "$out" "Already up to date" "already up to date"
   assert_eq "$head" "$(g rev-parse HEAD)" "HEAD never moves backwards"
 }
 
@@ -111,7 +111,7 @@ test_first_prompt_offers_new_modules() {
   publish v1.1.0 "omz:testmod|omz|testmod|on|all|Module de test"
   g fetch -q --tags origin; g merge -q --ff-only v1.1.0
   local out; out=$(DOTFILES_ASSUME=defaults "$DF" _first-prompt 2>&1)
-  assert_contains "$out" "Nouveaux modules disponibles" "new modules announced"
+  assert_contains "$out" "New modules available" "new modules announced"
   assert_contains "$(cat "$DF_CONFIG/modules.enabled")" "omz:testmod" "default-on module enabled"
 }
 
@@ -178,7 +178,7 @@ test_failed_update_rolls_back() {
   assert_eq "$(sha "$U" v1.0.0)" "$(g rev-parse HEAD)" "HEAD back to v1.0.0"
   assert_eq master "$(g symbolic-ref --short HEAD 2>/dev/null)" "branch still attached"
   assert_eq "$tokens" "$(cat "$DF_TOKENS")" "tokens identical"
-  assert_contains "$out" "Retour à" "rollback announced"
+  assert_contains "$out" "Back to" "rollback announced"
 }
 
 test_failed_merge_does_not_roll_back() {
@@ -190,9 +190,9 @@ test_failed_merge_does_not_roll_back() {
   local out rc; out=$(PATH="$TMP/racebin:$PATH" "$DF" update --yes 2>&1); rc=$?
   assert_eq 1 "$rc" "exit 1"
   assert_eq "$(sha "$U" v1.1.0)" "$(g rev-parse HEAD)" "the other terminal's update is kept"
-  assert_not_contains "$out" "Retour à" "no rollback after a failed merge"
-  assert_not_contains "$out" "rien n'a été modifié" "no false claim that nothing changed"
-  assert_contains "$out" "vérifiez « git status »" "points to git status"
+  assert_not_contains "$out" "Back to" "no rollback after a failed merge"
+  assert_not_contains "$out" "nothing changed" "no false claim that nothing changed"
+  assert_contains "$out" "check \"git status\"" "points to git status"
 }
 
 test_rollback_restores() {
@@ -204,7 +204,7 @@ test_rollback_restores() {
   echo "tool:extra" >> "$DF_CONFIG/modules.enabled"
   local out rc; out=$("$DF" rollback 2>&1); rc=$?
   assert_eq 0 "$rc" "rollback exit 0"
-  assert_contains "$out" "Retour à $(git -C "$U" rev-parse --short "v1.0.0^{commit}")" "message"
+  assert_contains "$out" "Back to $(git -C "$U" rev-parse --short "v1.0.0^{commit}")" "message"
   assert_eq "$(sha "$U" v1.0.0)" "$(g rev-parse HEAD)" "HEAD = v1.0.0"
   assert_eq master "$(g symbolic-ref --short HEAD 2>/dev/null)" "branch still attached"
   assert_eq "$en" "$(cat "$DF_CONFIG/modules.enabled")" "modules.enabled restored"
@@ -240,10 +240,10 @@ test_snooze() {
   local out; out=$(DOTFILES_ASSUME=later "$DF" _first-prompt 2>&1)
   assert_contains "$out" "v1.0.0 → v1.1.0" "versions shown"
   assert_contains "$out" "feat: change for v1.1.0" "changelog shown"
-  assert_contains "$out" "Mettre à jour maintenant ?" "question asked"
+  assert_contains "$out" "Update now?" "question asked"
   assert_contains "$(cat "$DF_STATE/state")" "snooze_until=" "snooze written"
   out=$(DOTFILES_ASSUME=yes "$DF" _first-prompt 2>&1)
-  assert_not_contains "$out" "Mettre à jour" "not asked again before the interval"
+  assert_not_contains "$out" "Update now" "not asked again before the interval"
   assert_eq "$(sha "$U" v1.0.0)" "$(g rev-parse HEAD)" "no update while snoozed"
   _df_state_set snooze_until 0
   out=$(DOTFILES_ASSUME=yes "$DF" _first-prompt 2>&1)
@@ -254,7 +254,7 @@ test_first_prompt_blocked_update_is_one_line() {
   fresh; publish v1.1.0; g fetch -q --tags origin
   echo wip > "$U/wip.txt"
   local out; out=$(DOTFILES_ASSUME=yes "$DF" _first-prompt 2>&1)
-  assert_eq "Release v1.1.0 disponible (mise à jour impossible : modifications non commitées)" "$out" "one line, no question"
+  assert_eq "Release v1.1.0 available (cannot update: uncommitted changes)" "$out" "one line, no question"
   assert_contains "$(cat "$DF_STATE/state")" "snooze_until=" "snoozed"
   assert_eq "" "$(DOTFILES_ASSUME=yes "$DF" _first-prompt 2>&1)" "silent until the interval is over"
   assert_eq "$(sha "$U" v1.0.0)" "$(g rev-parse HEAD)" "HEAD unchanged"

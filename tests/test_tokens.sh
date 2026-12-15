@@ -28,8 +28,8 @@ test_var_roundtrip_special_chars() {
 
 test_mask() {
   assert_eq "abcde…vwxyz" "$(df_mask abcdefghijklmnopqrstuvwxyz)" "long mask"
-  assert_eq "(5 caractères)" "$(df_mask short)" "short mask"
-  assert_eq "(23 caractères)" "$(df_mask abcdefghijklmnopqrstuvw)" "23 chars fully hidden"
+  assert_eq "(5 characters)" "$(df_mask short)" "short mask"
+  assert_eq "(23 characters)" "$(df_mask abcdefghijklmnopqrstuvw)" "23 chars fully hidden"
 }
 
 test_add_existing_refused() {
@@ -93,7 +93,7 @@ test_sync_detects_leak() {
   add HF_TOKEN LEAKED-value-123
   out=$(DOTFILES_DIR="$repo" "$DF" var sync 2>&1); rc=$?
   assert_eq 3 "$rc" "leak -> 3"
-  assert_contains "$out" "HF_TOKEN : valeur présente dans le dépôt" "names the key"
+  assert_contains "$out" "HF_TOKEN: value found in the repository" "names the key"
   assert_not_contains "$out" "LEAKED-value-123" "value not printed"
   fresh; add HF_TOKEN other-value-999
   DOTFILES_DIR="$repo" "$DF" var sync >/dev/null 2>&1; assert_eq 0 $? "clean -> 0"
