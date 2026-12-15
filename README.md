@@ -87,7 +87,7 @@ Every plugin, alias pack, function pack and tool is a module listed in [`modules
 | `source:functions-git`, `-files`, `-network`, `-utils` | on | Shell functions, see [shortcuts](docs/shortcuts.md) |
 | `source:lc-release` | off | `lc-release`: release notes from Conventional Commits |
 | `source:smart-commit` | off | `smart-commit`: atomic commits written by Claude Code |
-| `source:mantis-release` | off | `mantis-release` and `release-notes` for Mantis-based teams |
+| `source:mantis` | off | Mantis tickets from the terminal: read, list, status, assign, note, see [shortcuts](docs/shortcuts.md#mantis) |
 | `tool:fzf`, `tool:zoxide`, `tool:thefuck` | on | Fuzzy finder, smarter `cd`, fix the last command |
 | `script:eza`, `script:bat` | on | Modern `ls` and `cat` |
 | `script:welcome` | on | Greeting: fortune, ponysay, lolcat and Kaamelott quotes |
@@ -122,6 +122,8 @@ MANTIS_URL  https…e.com
 MANTIS_TOKEN  AbCdE…vWxYz
 HF_TOKEN  (12 characters)
 ```
+
+Keys follow their modules: enabling `source:mantis` asks for `MANTIS_URL` and `MANTIS_TOKEN`, disabling it comments them in the file without losing the values.
 
 `dotfiles var sync` also searches the repository and its history for each value: a value found there is compromised and must be revoked. See [docs/var.md](docs/var.md).
 
@@ -177,7 +179,7 @@ Once brew is on the PATH, the installer uses it before apt. If brew is installed
 ├── zsh/init/               # Per-tool init (fzf, zoxide, atuin, welcome...)
 ├── aliases/                # system, git, macos, linux
 ├── functions/              # git, lc-release, files, network, utils
-├── ext/                    # dotfiles.zsh, smart-commit, mantis-release, release-notes.sh
+├── ext/                    # dotfiles.zsh, smart-commit, mantis, mantis-release, release-notes.sh
 ├── docs/                   # Manual pages for each command
 ├── tests/                  # Test suite (bash)
 └── ssh/aliases.zsh         # Local SSH aliases (ignored by git)

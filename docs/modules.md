@@ -30,6 +30,8 @@ $ dotfiles modules < /dev/null
 ⚠ No terminal: modules unchanged (DOTFILES_ASSUME=defaults accepts the preselection).
 ```
 
+Some modules need a token or a URL (`source:mantis` needs `MANTIS_URL` and `MANTIS_TOKEN`). Enabling one asks for the values still missing; press Enter to fill one in later with [`dotfiles var update`](var.md). Without a terminal the keys are added empty. Disabling the module comments its keys in the token file, and enabling it again brings the values back. See [var](var.md#tokens-and-modules).
+
 When a release adds modules, [`dotfiles update`](update.md) offers only those, once, without touching your previous choices.
 
 ## Module types

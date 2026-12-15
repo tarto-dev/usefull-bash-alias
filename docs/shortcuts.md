@@ -70,7 +70,32 @@ LC_RELEASE_LINK_MODE=md lc-release origin/release > notes.md
 
 Run `git fetch --all` first so the refs are current.
 
-Module `source:mantis-release` adds `mantis-release` and `release-notes`, which merge Mantis ticket lists with `lc-release` output for teams that track work in Mantis (needs `MANTIS_URL` and `MANTIS_TOKEN`, see [var](var.md)).
+For teams that track work in Mantis, the [Mantis](#mantis) module adds `mantis-release` (tickets between two refs) and `release-notes` (that list merged with `lc-release` output).
+
+## Mantis
+
+Module `source:mantis`, off by default. Needs `curl` and `jq`, plus `MANTIS_URL` and `MANTIS_TOKEN`, which `dotfiles modules` asks for when you enable it (see [var](var.md)). Choices open in `fzf` when it is installed, in a numbered list otherwise.
+
+| Command | What it does |
+|---|---|
+| `mantis [ID] [full]` | Show a ticket: fields, description, attachment names and its 5 latest notes, or every note with `full` |
+| `mantis-changes [ID]` | List every change of the ticket, oldest first |
+| `mantis-list` | Choose one of your open tickets and show it. Piped, it prints one tab-separated line per ticket: ID, status, project, summary |
+| `mantis-status [ID] [STATUS]` | Change the status. `STATUS` is a name or a label; without it, choose among those the workflow allows |
+| `mantis-assign [ID] [USER]` | Assign the ticket to a user name; without it, choose among the people on the ticket, or type a name |
+| `mantis-note [ID] [--public] [TEXT]` | Add a note from `TEXT`, stdin or `$EDITOR`. Private unless `--public`, which asks for confirmation |
+| `mantis-open [ID]` | Open the ticket in the browser |
+
+Without an ID, the commands use the number in the current branch name (`fix/12345-slug`, `feat/12345`). A single argument made of digits is always the ID.
+
+```console
+$ mantis-status 12345 resolved
+✓ #12345 Cart total is wrong: assigned -> resolved
+$ git log -3 --oneline | mantis-note 12345
+✓ #12345 Cart total is wrong: private note added
+```
+
+In a script, a public note needs `DOTFILES_ASSUME=yes`. Exit status: `0` done, `1` failed or cancelled (nothing sent when you cancel), `2` wrong usage.
 
 ## smart-commit
 
