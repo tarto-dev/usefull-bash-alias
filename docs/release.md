@@ -24,18 +24,18 @@ Follow [Semantic Versioning](https://semver.org): a `fix` is a patch, a `feat` a
 
 ```console
 $ dotfiles release 1.3.0
-✓ Tag v1.3.0 publié.
+✓ Tag v1.3.0 published.
 https://github.com/claralicious/usefull-bash-alias/releases/tag/v1.3.0
 ```
 
 ```console
 $ dotfiles release 1.2
-✗ Version invalide : « 1.2 ». Format attendu : X.Y.Z (ex. dotfiles release 1.2.0).
+✗ Invalid version: "1.2". Expected format: X.Y.Z (e.g. dotfiles release 1.2.0).
 ```
 
 ```console
 $ dotfiles release 1.0.0
-✗ v1.0.0 doit être supérieure à la dernière release v1.3.0.
+✗ v1.0.0 must be greater than the latest release v1.3.0.
 ```
 
 ## Exit status
