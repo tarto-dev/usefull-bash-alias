@@ -78,7 +78,7 @@ Module `source:mantis`, off by default. Needs `curl` and `jq`, plus `MANTIS_URL`
 
 | Command | What it does |
 |---|---|
-| `mantis [ID] [full]` | Show a ticket: fields, description, attachment names and its 5 latest notes, or every note with `full` |
+| `mantis [ID] [full]` | Show a ticket: fields, description, steps, additional information, its 5 latest notes (every note with `full`) and the attachment names |
 | `mantis-changes [ID]` | List every change of the ticket, oldest first |
 | `mantis-list` | Choose one of your open tickets and show it. Piped, it prints one tab-separated line per ticket: ID, status, project, summary |
 | `mantis-status [ID] [STATUS]` | Change the status. `STATUS` is a name or a label; without it, choose among those the workflow allows |
@@ -86,7 +86,29 @@ Module `source:mantis`, off by default. Needs `curl` and `jq`, plus `MANTIS_URL`
 | `mantis-note [ID] [--public] [TEXT]` | Add a note from `TEXT`, stdin or `$EDITOR`. Private unless `--public`, which asks for confirmation |
 | `mantis-open [ID]` | Open the ticket in the browser |
 
-Without an ID, the commands use the number in the current branch name (`fix/12345-slug`, `feat/12345`). A single argument made of digits is always the ID.
+Without an ID, the commands use the number in the current branch name: `feat/`, `feature/`, `fix/`, `hotfix/` or `bugfix/` followed by the number, or the number first (`fix/12345-slug`, `12345-slug`). A single argument made of digits is always the ID. Quote the text of a note that starts with a number, and put `--` before one that starts with a dash.
+
+```console
+$ mantis 12345
+#12345  Cart total is wrong
+https://mantis.example.com/view.php?id=12345
+
+Status    assigned
+Priority  normal
+Project   Shop
+Reporter  Jane Doe
+Handler   Al Smith
+
+── Description ─────────────────────────────
+  The total ignores the discount.
+
+── Notes (7) ───────────────────────────────
+2 older note(s): mantis 12345 full
+
+Al Smith · 2026-12-14 15:40 · [private]
+  Reproduced on staging.
+...
+```
 
 ```console
 $ mantis-status 12345 resolved

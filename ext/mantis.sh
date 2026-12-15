@@ -4,9 +4,10 @@
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 
 # Ticket text is written by outside people: every string printed goes through clean (drops terminal
-# control characters, keeps tab and newline) or line (clean, on one line).
+# control characters and bidi overrides, keeps tab and newline) or line (clean, on one line).
 MANTIS_JQ='
-def clean: (. // "") | tostring | explode | map(select(. == 9 or . == 10 or (. >= 32 and . < 127) or . > 159)) | implode;
+def clean: (. // "") | tostring | explode | map(select(. == 9 or . == 10 or (. >= 32 and . < 127) or . > 159)
+  | select((. < 8234 or . > 8238) and (. < 8294 or . > 8297))) | implode;
 def line: clean | gsub("\\s+"; " ");
 def title: (.label // .name) | line;
 def lower: explode | map(if (. >= 65 and . <= 90) or (. >= 192 and . <= 222 and . != 215) then . + 32 else . end) | implode; # é too
@@ -45,17 +46,21 @@ mantis_need_url() {
   mantis_need MANTIS_URL || return 1
   MANTIS_URL=${MANTIS_URL%/}
   case "$MANTIS_URL" in http://*|https://*) return 0 ;; esac
-  df_err "MANTIS_URL must start with https://. Run \"dotfiles var update MANTIS_URL\"."
+  df_err "MANTIS_URL must start with https:// or http://. Run \"dotfiles var update MANTIS_URL\"."
   return 1
 }
 
 mantis_env() {
   local c
   mantis_need_url && mantis_need MANTIS_TOKEN || return 1
+  case "$MANTIS_URL" in http:*) df_warn "MANTIS_URL starts with http://: the token travels in clear. Use https:// if the server has it." ;; esac
   for c in curl jq; do
     command -v "$c" >/dev/null 2>&1 || { df_err "%s is missing: install it, then try again." "$c"; return 1; }
   done
 }
+
+# mantis_maybe_done METHOD: after a write without a clear answer.
+mantis_maybe_done() { [ "$1" = GET ] || df_warn "The change may have been made anyway: check the ticket before trying again."; }
 
 # mantis_api GET|POST|PATCH PATH: JSON answer on stdout; the JSON body of POST and PATCH on stdin.
 mantis_api() {
@@ -69,18 +74,20 @@ mantis_api() {
   token=$(printf '%s' "$MANTIS_TOKEN" | sed 's/[\\"]/\\&/g')
   if ! out=$(curl "$@" -K <(printf 'header = "Authorization: %s"\n' "$token") "$MANTIS_URL/api/rest/$path"); then
     df_err "No usable answer from %s (see the curl message above): check the network and MANTIS_URL." "$MANTIS_URL"
-    [ "$method" = GET ] || df_warn "The change may have been made anyway: check the ticket before trying again."
+    mantis_maybe_done "$method"
     return 1
   fi
   code=${out##*$'\n'}; out=${out%$'\n'*}
   case "$code" in
     2??)
       if [ "$(printf '%s' "$out" | jq -r type 2>/dev/null)" = object ]; then printf '%s\n' "$out"; return 0; fi
-      df_err "Mantis answered with something other than JSON (a login page?): check MANTIS_URL and MANTIS_TOKEN." ;;
+      df_err "Mantis answered with something other than JSON (a login page?): check MANTIS_URL and MANTIS_TOKEN."
+      mantis_maybe_done "$method" ;;
     401|403) df_err "Mantis refused the request (HTTP %s): check MANTIS_TOKEN and your rights on this ticket." "$code" ;;
     *)
       msg=$(printf '%s' "$out" | jq -r "$MANTIS_JQ"'.message | line' 2>/dev/null)
-      df_err "Mantis answered HTTP %s: %s" "$code" "${msg:-$(df_tr 'no details, check MANTIS_URL')}" ;;
+      df_err "Mantis answered HTTP %s: %s" "$code" "${msg:-$(df_tr 'no details, check MANTIS_URL')}"
+      case "$code" in 5??) mantis_maybe_done "$method" ;; esac ;;
   esac
   return 1
 }
@@ -104,27 +111,37 @@ mantis_url() { printf '%s/view.php?id=%s' "$MANTIS_URL" "$1"; }
 
 mantis_digits() { case "$1" in ''|*[![:digit:]]*) return 1 ;; esac; }
 
-# mantis_id [ID]: ID checked, or the number in the current branch name.
+# mantis_branch_id: the number in the current branch name (fix/12345-slug, 12345-slug), or nothing.
+mantis_branch_id() {
+  git symbolic-ref --short -q HEAD 2>/dev/null | sed -nE 's#^((feat|feature|fix|hotfix|bugfix)/)?0*([0-9]{5,7})([^0-9].*)?$#\3#p'
+}
+
+# mantis_id [ID]: ID checked, or the branch's without an argument. An empty ID is an error: a script with
+# an unset variable must not act on another ticket.
 mantis_id() {
   local id=${1:-}
-  if [ -z "$id" ]; then
-    id=$(git symbolic-ref --short -q HEAD 2>/dev/null | sed -nE 's#^(.*/)?0*([0-9]{5,7})([^0-9].*)?$#\2#p')
+  if [ $# -eq 0 ]; then
+    id=$(mantis_branch_id)
     [ -n "$id" ] || { df_err "Which ticket? The current branch name holds no number (expected: fix/12345-slug). Give the ID, e.g. mantis 12345."; return 2; }
   fi
   mantis_digits "$id" || { df_err "Invalid ticket number: \"%s\". Digits only, e.g. 12345." "$id"; return 2; }
   printf '%s\n' "$id"
 }
 
-# mantis_args [ID] [VALUE]: sets the caller's id and value; a single argument is the ID if made of digits.
+mantis_bad_option() { df_err "Unknown option: %s. Run \"mantis --help\"." "$1"; return 2; }
+
+# mantis_args [ID] [VALUE]: sets the caller's id and value; a single argument is the ID if
+# made of digits.
 mantis_args() {
-  id='' value=''
+  value=''
   case $# in
     0) ;;
-    1) if mantis_digits "$1"; then id=$1; else value=$1; fi ;;
-    2) id=$1 value=$2 ;;
+    1) if [ -n "$1" ] && ! mantis_digits "$1"; then value=$1; set --; fi ;;
+    2) value=$2; set -- "$1" ;;
     *) df_err "Too many arguments. Quote a value that holds spaces."; return 2 ;;
   esac
-  id=$(mantis_id "$id")
+  case "$value" in -*) mantis_bad_option "$value"; return ;; esac
+  id=$(mantis_id "$@")
 }
 
 mantis_cancelled() { df_warn "Cancelled, nothing changed."; return 1; }
@@ -134,8 +151,8 @@ mantis_pick() {
   local rows row n='' i=0
   rows=$(cat)
   if command -v fzf >/dev/null 2>&1; then
-    # No preview: one set in FZF_DEFAULT_OPTS would run a command on ticket text.
-    row=$(printf '%s\n' "$rows" | fzf --no-multi --layout=reverse --delimiter='\t' --with-nth=2.. --preview='' --header="$1") || return 1
+    # Without the user's defaults: --select-1 would choose for them, --preview run a command on ticket text.
+    row=$(printf '%s\n' "$rows" | FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE='' fzf --no-multi --layout=reverse --delimiter='\t' --with-nth=2.. --preview='' --header="$1") || return 1
   else
     printf '%s\n' "$1" >&2
     while IFS= read -r row; do i=$((i + 1)); printf '%3d) %s\n' "$i" "${row#*$'\t'}" >&2; done <<EOF
@@ -150,40 +167,44 @@ EOF
 }
 
 mantis_show() {
-  local id='' full='' json a older
+  local id full='' json a older
+  unset id # bash 3.2: a bare "local id" counts as set
   for a in "$@"; do
     case "$a" in
       full|--full) full=1 ;;
-      *) [ -z "$id" ] || { df_err "Too many arguments. Usage: mantis [ID] [full]"; return 2; }; id=$a ;;
+      *) [ -z "${id+x}" ] || { df_err "Too many arguments. Usage: mantis [ID] [full]"; return 2; }; id=$a ;;
     esac
   done
-  id=$(mantis_id "$id") || return
+  id=$(mantis_id ${id+"$id"}) || return
   json=$(mantis_issue "$id") || return
   older=$(($(mantis_get "$json" '.issues[0].notes // [] | length') - 5))
   [ -z "$full" ] && [ "$older" -gt 0 ] || older=0
   mantis_get "$json" --arg url "$(mantis_url "$id")" --arg status "$(df_tr 'Status')" --arg priority "$(df_tr 'Priority')" \
     --arg project "$(df_tr 'Project')" --arg reporter "$(df_tr 'Reporter')" --arg handler "$(df_tr 'Handler')" \
-    --arg nobody "$(df_tr 'nobody')" --arg description "$(df_tr 'Description')" --arg steps "$(df_tr 'Steps to reproduce')" \
+    --arg nobody "$(df_tr 'nobody')" --arg description "$(df_tr 'Description')" --arg steps "$(df_tr 'Steps to reproduce')" --arg more "$(df_tr 'Additional information')" \
     --arg attachments "$(df_tr 'Attachments')" --arg notes "$(df_tr 'Notes')" --arg private "$(df_tr 'private')" \
     --argjson older "$older" --arg hidden "$(df_t '%d older note(s): mantis %s full' "$older" "$id")" '
-    def section($title): if . == "" then empty else "", "\($title):", . end;
+    ([$status, $priority, $project, $reporter, $handler] | map(length) | max + 2) as $width
+    | def row($name; $value): ($name + " " * $width)[0:$width] + $value;
+    def header($title): "", ("── \($title) " + "─" * 44)[0:44];
+    # Indented, so that ticket text cannot pass for a header or an author line.
+    def body: clean | sub("\n+$"; "") | split("\n") | map(if . == "" then . else "  " + . end) | join("\n");
+    def section($title): if clean | test("\\S") then header($title), body else empty end;
     .issues[0]
-    | "#\(.id) \(.summary | line)",
-      "\($status): \(.status | title)",
-      "\($priority): \(.priority | title)",
-      "\($project): \(.project.name | line)",
-      "\($reporter): \(.reporter | person)",
-      "\($handler): \(if .handler then .handler | person else $nobody end)",
-      $url,
-      (.description | clean | section($description)),
-      (.steps_to_reproduce | clean | section($steps)),
-      ([(.attachments // [])[], ((.notes // [])[].attachments // [])[]] | unique_by(.id) | map(.filename | line) | join("\n") | section($attachments)),
+    | "#\(.id)  \(.summary | line)", $url, "",
+      row($status; .status | title), row($priority; .priority | title), row($project; .project.name | line),
+      row($reporter; .reporter | person), row($handler; if .handler then .handler | person else $nobody end),
+      (.description | section($description)),
+      (.steps_to_reproduce | section($steps)),
+      (.additional_information | section($more)),
       (.notes // [] | sort_by(.id) | select(. != [])
-        | "", "\($notes) (\(length)):",
-          (if $older > 0 then $hidden else empty end),
-          (.[$older:][]
-            | "", "--- \(.reporter | person), \(.created_at | line | .[0:16] | sub("T"; " "))\(if .view_state.name == "private" then " [\($private)]" else "" end)",
-              (.text | clean)))'
+        | header("\($notes) (\(length))"),
+          (if $older > 0 then $hidden, "" else empty end),
+          (.[$older:] | to_entries[] | .key as $i | .value
+            | (if $i > 0 then "" else empty end),
+              "\(.reporter | person) · \(.created_at | line | .[0:16] | sub("T"; " "))\(if .view_state.name == "private" then " · [\($private)]" else "" end)",
+              (.text | body))),
+      ([(.attachments // [])[], ((.notes // [])[].attachments // [])[]] | unique_by(.id) | map(.filename | line) | join("\n") | section($attachments))'
 }
 
 mantis_changes() {
@@ -191,13 +212,13 @@ mantis_changes() {
   [ $# -le 1 ] || { df_err "Too many arguments. Usage: mantis-changes [ID]"; return 2; }
   id=$(mantis_id "$@") || return
   json=$(mantis_issue "$id") || return
-  mantis_get "$json" --arg none "$(df_tr '(none)')" --arg empty "$(df_t 'No recorded change on #%s.' "$id")" '
+  mantis_get "$json" --arg none "$(df_tr '(none)')" --arg colon "$(df_tr ': ')" --arg empty "$(df_t 'No recorded change on #%s.' "$id")" '
     def side: if test("^ *$") then $none else . end;
     .issues[0]
-    | "#\(.id) \(.summary | line)",
+    | "#\(.id)  \(.summary | line)",
       (if (.history // []) == [] then $empty else .history[]
         | "\(.created_at | line | .[0:16] | sub("T"; " ")) · \(.user | person) · \(.message | line)"
-          + (.change | line | if . == "" then "" else ": " + (split(" => ") | if length == 1 then .[0]
+          + (.change | line | if . == "" then "" else $colon + (split(" => ") | if length == 1 then .[0]
               else (.[0] | side) + " → " + (.[1:] | join(" => ") | side) end) end)
       end)'
 }
@@ -294,17 +315,27 @@ mantis_keep() {
 }
 
 mantis_note() {
-  local id='' text='' view=private file='' json got shown
+  local id text='' words=0 view=private file='' json got shown branch
+  unset id
   while [ $# -gt 0 ]; do
     case "$1" in
       --public) view=public ;;
-      --) shift; text="${text:+$text }$*"; break ;;
-      --*) df_err "Unknown option: %s. Put -- before a text that starts with --." "$1"; return 2 ;;
-      *) if [ -z "$id$text" ] && mantis_digits "$1"; then id=$1; else text="${text:+$text }$1"; fi ;;
+      --) shift; words=$((words + $#)); text="${text:+$text }$*"; break ;;
+      --*) mantis_bad_option "$1"; return ;;
+      -[![:blank:]]*) [ -n "$text" ] || { mantis_bad_option "$1"; return; }; words=$((words + 1)); text="$text $1" ;;
+      *) if [ -z "${id+x}$text" ] && { [ -z "$1" ] || mantis_digits "$1"; }; then id=$1
+         else words=$((words + 1)); text="${text:+$text }$1"; fi ;;
     esac
     shift
   done
-  id=$(mantis_id "$id") || return
+  branch=$(mantis_branch_id)
+  # "mantis-note 500 errors are fixed": is 500 the ticket, or the first word of a note for the branch's?
+  if [ "$words" -gt 1 ] && [ -n "${id:-}" ] && [ -n "$branch" ] && [ "$id" != "$branch" ]; then
+    json=$(mantis_issue "$id") || return
+    df_confirm "$(df_t "Add this note to #%s %s (the branch is for #%s)?" "$id" "$(mantis_get "$json" '.issues[0].summary | line')" "$branch")" n || {
+      df_warn "Nothing sent to #%s. Quote the text to leave no doubt: mantis-note ID \"text\"." "$id"; return 1; }
+  fi
+  id=$(mantis_id ${id+"$id"}) || return
   if [ -n "$text" ]; then :
   elif [ -t 0 ]; then
     file=$(mktemp "${TMPDIR:-/tmp}/mantis-note.XXXXXX") || { df_err "Cannot create a temporary file in %s." "${TMPDIR:-/tmp}"; return 1; }
@@ -353,7 +384,11 @@ mantis_open() {
 
 cmd=${1:-help}
 [ $# -gt 0 ] && shift
-case "${1:-}" in -h|--help) cmd=help ;; esac
+case "$cmd:${1:-}" in
+  *:-h|*:--help) cmd=help ;;
+  show:--full|note:-*) ;; # mantis_note sorts its own options from its text
+  *:-*) mantis_bad_option "$1"; exit ;;
+esac
 case "$cmd" in
   help|-h|--help) mantis_usage ;;
   open) mantis_need_url && mantis_open "$@" ;;

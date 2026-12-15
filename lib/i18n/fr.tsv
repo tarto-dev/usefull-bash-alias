@@ -218,7 +218,7 @@ add a private note (TEXT, stdin or $EDITOR)	ajoute une note privée (TEXT, entr�
 open the ticket in the browser	ouvre le ticket dans le navigateur
 Exit status: 0 done, 1 failed or cancelled, 2 wrong usage.	Code de retour : 0 fait, 1 échec ou annulation, 2 mauvaise utilisation.
 %s is not set. Run "dotfiles var update %s" ("dotfiles var add" if the key does not exist), then try again.	%s n'est pas défini. Lancez « dotfiles var update %s » (« dotfiles var add » si la clé n'existe pas), puis réessayez.
-MANTIS_URL must start with https://. Run "dotfiles var update MANTIS_URL".	MANTIS_URL doit commencer par https://. Lancez « dotfiles var update MANTIS_URL ».
+MANTIS_URL must start with https:// or http://. Run "dotfiles var update MANTIS_URL".	MANTIS_URL doit commencer par https:// ou http://. Lancez « dotfiles var update MANTIS_URL ».
 %s is missing: install it, then try again.	%s est absent : installez-le, puis réessayez.
 No usable answer from %s (see the curl message above): check the network and MANTIS_URL.	Pas de réponse exploitable de %s (voir le message de curl ci-dessus) : vérifiez le réseau et MANTIS_URL.
 The change may have been made anyway: check the ticket before trying again.	La modification a peut-être été faite quand même : vérifiez le ticket avant de réessayer.
@@ -244,6 +244,7 @@ Handler	Assigné à
 nobody	personne
 Description	Description
 Steps to reproduce	Étapes pour reproduire
+Additional information	Informations complémentaires
 Attachments	Pièces jointes
 Notes	Notes
 private	privée
@@ -269,7 +270,7 @@ monitor	suit le ticket
 me	moi
 other...	autre...
 Your text is kept in %s	Votre texte est conservé dans %s
-Unknown option: %s. Put -- before a text that starts with --.	Option inconnue : %s. Mettez -- avant un texte qui commence par --.
+Unknown option: %s. Run "mantis --help".	Option inconnue : %s. Lancez « mantis --help ».
 Cannot create a temporary file in %s.	Impossible de créer un fichier temporaire dans %s.
 Empty note: nothing sent.	Note vide : rien n'a été envoyé.
 Post this note on #%s as PUBLIC (the client can read it)?	Publier cette note sur #%s en PUBLIC (le client peut la lire) ?
@@ -279,3 +280,7 @@ public note added	note publique ajoutée
 private note added	note privée ajoutée
 No command to open a browser (%s). Open it yourself: %s	Aucune commande pour ouvrir un navigateur (%s). Ouvrez-le vous-même : %s
 Unknown command: %s. Run "mantis --help".	Commande inconnue : %s. Lancez « mantis --help ».
+MANTIS_URL starts with http://: the token travels in clear. Use https:// if the server has it.	MANTIS_URL commence par http:// : le token circule en clair. Passez en https:// si le serveur le permet.
+Add this note to #%s %s (the branch is for #%s)?	Ajouter cette note à #%s %s (la branche concerne #%s) ?
+Nothing sent to #%s. Quote the text to leave no doubt: mantis-note ID "text".	Rien n'a été envoyé à #%s. Mettez le texte entre guillemets pour lever le doute : mantis-note ID "texte".
+: 	 : 

@@ -46,7 +46,7 @@ printf '\n%s' "${STUB_CODE:-200}"
 EOF
 cat > "$TMP/bin/fzf" <<'EOF'
 #!/bin/bash
-printf '%s\n' "$*" > "$LOG/fzf.args"; cat > "$LOG/fzf.in"
+printf '%s\n' "$*" > "$LOG/fzf.args"; echo "[$FZF_DEFAULT_OPTS$FZF_DEFAULT_OPTS_FILE]" > "$LOG/fzf.opts"; cat > "$LOG/fzf.in"
 [ -n "$FZF_PICK" ] && grep -F -- "$FZF_PICK" "$LOG/fzf.in" | head -n 1 && exit 0
 exit 130
 EOF
@@ -57,7 +57,8 @@ chmod +x "$TMP/bin"/*; export PATH="$TMP/bin:$PATH"
 issue() {
   jq -n --argjson n "$1" '
     {issues: [{id: 12345, summary: "Cart \u001b]0;pwn\u0007total\nis wrong", description: "First line\r\nSecond \u001b[31mline\u009b2J",
-      steps_to_reproduce: "1. open the cart", project: {id: 7, name: "Shop"},
+      steps_to_reproduce: "1. open the cart\n\n── Notes (1) ──\n",
+      additional_information: ("Seen on " + ([8238, 8294] | implode) + "staging"), project: {id: 7, name: "Shop"},
       status: {id: 10, name: "new", label: "nouveau", color: "#fcbdbd"}, priority: {id: 30, name: "normal", label: "normale"},
       reporter: {id: 3, name: "jdoe", real_name: "Jane Doe", email: "jdoe@example.com"}, created_at: "2026-12-01T09:00:00+01:00"}]}
     | if $n > 0 then .issues[0].notes = [range($n; 0; -1) | {id: (100 + .), text: "note \(.) line A\nnote \(.) line B",
@@ -95,36 +96,51 @@ on_branch() { git -C "$REPO" checkout -q -B "$1"; cd "$REPO" || exit 1; } # run 
 test_show_digest() {
   issue 2; run_m show 12345
   assert_eq 0 "$RC" "exit 0"
-  assert_contains "$OUT" "#12345 Cart ]0;pwntotal is wrong
-Status: nouveau
-Priority: normale
-Project: Shop
-Reporter: Jane Doe
-Handler: nobody
+  assert_eq "#12345  Cart ]0;pwntotal is wrong
 https://mantis.example.com/view.php?id=12345
 
-Description:
-First line
-Second [31mline2J
+Status    nouveau
+Priority  normale
+Project   Shop
+Reporter  Jane Doe
+Handler   nobody
 
-Steps to reproduce:
-1. open the cart
+── Description ─────────────────────────────
+  First line
+  Second [31mline2J
 
-Attachments:
-old.png
+── Steps to reproduce ──────────────────────
+  1. open the cart
 
-Notes (2):
+  ── Notes (1) ──
 
---- asmith, 2026-12-02 10:01 [private]
-note 1 line A
-note 1 line B
+── Additional information ──────────────────
+  Seen on staging
 
---- asmith, 2026-12-02 10:02
-note 2 line A" "digest, notes oldest first, missing keys and empty real_name handled"
+── Notes (2) ───────────────────────────────
+asmith · 2026-12-02 10:01 · [private]
+  note 1 line A
+  note 1 line B
+
+asmith · 2026-12-02 10:02
+  note 2 line A
+  note 2 line B
+
+── Attachments ─────────────────────────────
+  old.png" "$OUT" "digest: layout, notes oldest first, missing keys and empty real_name handled, bidi controls gone"
   assert_eq "" "$(printf '%s' "$OUT" | LC_ALL=C tr -d '\n\t\40-\176\200-\377')" "no terminal control character"
   assert_not_contains "$OUT" "@example.com" "no e-mail"
   issue 0; run_m show 12345; assert_eq 0 "$RC" "no notes nor attachments: exit 0"
-  assert_not_contains "$OUT" "Notes" "no empty section"
+  assert_not_contains "$OUT" "── Notes (0" "no empty section"; assert_not_contains "$OUT" "Attachments" "no empty attachment list"
+  OUT=$(DOTFILES_LANG=fr "$M" show 12345 2>&1)
+  assert_contains "$OUT" "
+Statut      nouveau
+Priorité    normale
+Projet      Shop
+Rapporteur  Jane Doe
+Assigné à   personne
+" "French: aligned with accented labels"
+  assert_contains "$OUT" "── Informations complémentaires ────────────" "French: header padded to 44 columns"
 }
 
 test_show_latest_notes_or_full() {
@@ -132,18 +148,18 @@ test_show_latest_notes_or_full() {
   issue 5; run_m show 12345
   assert_contains "$OUT" "note 1 line A" "5 notes: all shown"; assert_not_contains "$OUT" "older" "5 notes: no hidden line"
   issue 6; run_m show 12345
-  assert_contains "$OUT" "Notes (6):
+  assert_contains "$OUT" "── Notes (6) ───────────────────────────────
 1 older note(s): mantis 12345 full
 
---- asmith, 2026-12-02 10:02
-note 2 line A
-note 2 line B" "6 notes: one hidden, total kept, shown notes complete"
+asmith · 2026-12-02 10:02
+  note 2 line A
+  note 2 line B" "6 notes: one hidden, total kept, shown notes complete"
   assert_not_contains "$OUT" "note 1 line" "6 notes: the oldest is hidden"
   assert_contains "$OUT" "old.png" "attachment of a hidden note still listed"
   issue 12; run_m show 12345
-  assert_contains "$OUT" "Notes (12):
+  assert_contains "$OUT" "── Notes (12) ──────────────────────────────
 7 older note(s): mantis 12345 full" "12 notes: 7 hidden"
-  assert_eq "note 8 line A|note 9 line A|note 10 line A|note 11 line A|note 12 line A|" "$(printf '%s\n' "$OUT" | grep 'line A' | tr '\n' '|')" "12 notes: 5 newest in order"
+  assert_eq "  note 8 line A|  note 9 line A|  note 10 line A|  note 11 line A|  note 12 line A|" "$(printf '%s\n' "$OUT" | grep 'line A' | tr '\n' '|')" "12 notes: 5 newest in order"
   for a in "12345 full" "full 12345" "12345 --full"; do
     # shellcheck disable=SC2086
     run_m show $a
@@ -166,7 +182,7 @@ test_changes() {
     {created_at: "2026-12-01T09:09:00+01:00", user: {id: 3, name: "jdoe", real_name: "Jane Doe"}, type: {id: 0, name: "field-updated"}, message: "Résumé", change: "a\($esc)\r\nb => c => d"}]' "$TMP/keep" > "$FIX/issue.json"
   run_m changes 12345
   assert_eq 0 "$RC" "exit 0"
-  assert_eq "#12345 Cart ]0;pwntotal is wrong
+  assert_eq "#12345  Cart ]0;pwntotal is wrong
 2026-12-01 09:00 · Jane Doe · Nouvelle anomalie
 2026-12-01 09:05 · asmith · État: nouveau → affecté
 2026-12-01 09:06 · Jane Doe · Assigné à: (none) → Jane Doe
@@ -174,6 +190,7 @@ test_changes() {
 2026-12-01 09:08 · Jane Doe · Lien ajouté: lié à 0012399
 2026-12-01 09:09 · Jane Doe · Résumé: a[2J b → c => d" "$OUT" "one clean line per entry, oldest first, no e-mail"
   reset_log; OUT=$(on_branch fix/12345-x; "$M" changes 2>&1); assert_contains "$OUT" "Nouvelle anomalie" "ID from the branch"
+  OUT=$(DOTFILES_LANG=fr "$M" changes 12345 2>&1); assert_contains "$OUT" "· État : nouveau → affecté" "French: blank before the colon"
   jq '.issues[0].history = []' "$TMP/keep" > "$FIX/issue.json"
   run_m changes 12345; assert_eq 0 "$RC" "empty history: exit 0"; assert_contains "$OUT" "No recorded change on #12345" "empty history: says so"
   cp "$TMP/keep" "$FIX/issue.json"
@@ -182,15 +199,49 @@ test_changes() {
 
 test_id_from_branch() {
   local b
-  for b in fix/12345-slug feat/12345 12345-slug hotfix/0012345_x; do
+  for b in fix/12345-slug feat/12345 feature/12345-x bugfix/12345 12345-slug hotfix/0012345_x; do
     reset_log; ( on_branch "$b"; "$M" show >/dev/null 2>&1 )
     assert_eq "GET https://mantis.example.com/api/rest/issues/12345" "$(cat "$LOG/requests")" "ID from $b"
   done
-  for b in develop feat/123-x release/20261215; do
+  for b in develop feat/123-x release/202612 wip/12345 release/20261215; do
     reset_log; OUT=$( on_branch "$b"; "$M" show 2>&1 ); assert_eq 2 $? "$b: no number -> 2"
     assert_contains "$OUT" "fix/12345-slug" "$b: says what is expected"; assert_eq "" "$(cat "$LOG/requests")" "$b: nothing sent"
   done
   run_m show '12/../3'; assert_eq 2 "$RC" "non-digits refused"; assert_eq "" "$(cat "$LOG/requests")" "nothing sent for a bad ID"
+}
+
+test_empty_id_never_means_the_branch() {
+  local c
+  for c in "show" "show full" "changes" "open" "status resolved" "assign jdoe" "note text"; do
+    reset_log; rm -f "$LOG/opened"
+    OUT=$(on_branch fix/12345-x; "$M" "${c%% *}" "" $(case "$c" in (*' '*) echo "${c#* }" ;; esac) 2>&1 </dev/null); assert_eq 2 $? "$c with an empty ID -> 2"
+    assert_eq "" "$(cat "$LOG/requests"; ls "$LOG/opened" 2>/dev/null)" "$c with an empty ID: nothing sent nor opened"
+  done
+}
+
+test_help_and_unknown_options() {
+  local c
+  for c in show changes list status assign note open; do
+    for a in -h --help; do
+      run_m "$c" "$a"; assert_eq 0 "$RC" "$c $a"; assert_contains "$OUT" "Exit status" "$c $a: usage"; assert_eq "" "$(cat "$LOG/requests")" "$c $a: nothing sent"
+    done
+    for a in --nope -x; do
+      run_m "$c" "$a" 12345; assert_eq 2 "$RC" "$c $a -> 2"; assert_contains "$OUT" "Unknown option: $a" "$c $a: named"; assert_eq "" "$(cat "$LOG/requests")" "$c $a: nothing sent"
+    done
+  done
+  for c in status assign note; do
+    run_m "$c" 12345 -x; assert_eq 2 "$RC" "$c ID -x -> 2"; assert_eq "" "$(cat "$LOG/requests")" "$c ID -x: nothing sent"
+  done
+  note_answer private; run_m note 12345 -- --public is an option; assert_eq "--public is an option" "$(jq -r .text "$LOG/body")" "-- ends the options"
+  assert_eq private "$(jq -r .view_state.name "$LOG/body")" "still private"
+  run_m note 12345 "- a list item"; assert_eq "- a list item" "$(jq -r .text "$LOG/body")" "a dash and a blank is text"
+}
+
+test_http_url_warns_once() {
+  OUT=$(MANTIS_URL=http://mantis.example.com "$M" status 12345 xx 2>&1)
+  assert_eq 1 "$(printf '%s\n' "$OUT" | grep -c 'in clear')" "one warning per run, whatever the number of requests"
+  run_m show 12345; assert_not_contains "$OUT" "in clear" "no warning with https"
+  OUT=$(MANTIS_URL=mantis.example.com "$M" show 12345 2>&1); assert_contains "$OUT" "https:// or http://" "the error names both"
 }
 
 test_token_never_in_argv_nor_output() {
@@ -221,7 +272,7 @@ test_missing_configuration() {
 }
 
 test_api_errors() {
-  cp "$FIX/issue.json" "$TMP/keep"; printf '<html>login</html>' > "$FIX/issue.json"
+  local c; note_answer private; cp "$FIX/issue.json" "$TMP/keep"; printf '<html>login</html>' > "$FIX/issue.json"
   run_m show 12345; assert_eq 1 "$RC" "200 login page -> 1"; assert_contains "$OUT" "other than JSON" "says so"
   printf '{"message":"Issue \\u001b[31m#12345 not found"}' > "$FIX/issue.json"
   STUB_CODE=404 run_m show 12345; assert_eq 1 "$RC" "404 -> 1"; assert_contains "$OUT" "HTTP 404: Issue [31m#12345 not found" "server message, cleaned"
@@ -230,6 +281,12 @@ test_api_errors() {
   printf '{"issues":[]}' > "$FIX/issue.json"; run_m show 12345; assert_contains "$OUT" "Ticket #12345 not found" "empty answer"
   cp "$TMP/keep" "$FIX/issue.json"
   STUB_EXIT=28 run_m show 12345; assert_eq 1 "$RC" "timeout -> 1"; assert_contains "$OUT" "check the network" "names the next step"
+  for c in 500 502 504; do
+    STUB_CODE=$c run_m note 12345 hello; assert_eq 1 "$RC" "HTTP $c on a write -> 1"; assert_contains "$OUT" "may have been made anyway" "HTTP $c on a write: may have gone through"
+    STUB_CODE=$c run_m show 12345; assert_not_contains "$OUT" "may have been made" "HTTP $c on a read: no such warning"
+  done
+  printf '<html>' > "$FIX/note.json"; run_m note 12345 hello; assert_contains "$OUT" "may have been made anyway" "200 without JSON on a write"
+  STUB_CODE=403 run_m note 12345 hello; assert_not_contains "$OUT" "may have been made" "403: refused, nothing made"
   STUB_EXIT=28 run_m note 12345 hello; assert_contains "$OUT" "may have been made anyway" "a write that timed out is not called a failure"
 }
 
@@ -241,6 +298,9 @@ test_list() {
   issue 6; FZF_PICK=12399 tty_m list
   assert_contains "$OUT" "1 older note(s)" "picked: default digest"; assert_contains "$(tail -n 1 "$LOG/requests")" "issues/12399" "of the picked ticket"
   assert_contains "$(cat "$LOG/fzf.args")" "--preview= " "no fzf preview on ticket text"
+  export FZF_DEFAULT_OPTS="--select-1 --preview=x" FZF_DEFAULT_OPTS_FILE=/some/file
+  FZF_PICK=12399 tty_m list; assert_eq "[]" "$(cat "$LOG/fzf.opts")" "the user's fzf defaults cannot pick for them"
+  unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE
   FZF_PICK= tty_m list; assert_eq 1 "$RC" "Esc -> 1"; assert_contains "$OUT" "Cancelled" "says cancelled"
   issue 2
 }
@@ -344,6 +404,30 @@ test_note_public_needs_a_yes() {
   DOTFILES_ASSUME=no run_m note 12345 text --public; assert_eq 0 "$(writes)" "declined: nothing sent"
   DOTFILES_ASSUME=yes run_m note --public 12345 text; assert_eq 0 "$RC" "confirmed: exit 0"
   assert_eq '{"text":"text","view_state":{"name":"public"}}' "$(jq -c . "$LOG/body")" "public body"; assert_contains "$OUT" "public note added" "result"
+}
+
+test_note_public_in_a_terminal() {
+  command -v python3 >/dev/null 2>&1 || { echo "SKIP: test_note_public_in_a_terminal (python3 missing)"; return 0; }
+  note_answer public
+  reset_log; OUT=$(pty_run '"$ROOT/ext/mantis.sh" note 12345 --public text' '[y/N]' '\r'); assert_eq 1 $? "Enter -> 1"
+  assert_contains "$OUT" "PUBLIC" "asked"; assert_eq 0 "$(writes)" "Enter sends nothing"
+  reset_log; OUT=$(pty_run '"$ROOT/ext/mantis.sh" note 12345 --public text' '[y/N]' 'y\r'); assert_eq 0 $? "y -> 0"
+  assert_eq public "$(jq -r .view_state.name "$LOG/body")" "y sends it"
+}
+
+test_note_number_in_front_of_loose_words() {
+  note_answer private
+  local s='cd "$TMP/repo"; "$ROOT/ext/mantis.sh" note 500 errors are fixed'
+  reset_log; OUT=$(on_branch fix/12345-x; "$M" note 500 errors are fixed 2>&1 </dev/null); assert_eq 1 $? "no terminal -> 1"
+  assert_eq 0 "$(writes)" "nothing sent"; assert_contains "$OUT" "#500" "names the target"
+  reset_log; ( on_branch fix/12345-x; "$M" note 12345 errors are fixed >/dev/null 2>&1 </dev/null ); assert_eq 1 "$(writes)" "same ID as the branch: no question"
+  reset_log; ( on_branch fix/12345-x; "$M" note 500 "errors are fixed" >/dev/null 2>&1 </dev/null ); assert_eq 1 "$(writes)" "quoted text: no question"
+  reset_log; ( on_branch develop; "$M" note 500 errors are fixed >/dev/null 2>&1 </dev/null ); assert_eq 1 "$(writes)" "branch without an ID: no question"
+  command -v python3 >/dev/null 2>&1 || return 0
+  ( on_branch fix/12345-x )
+  reset_log; OUT=$(pty_run "$s" '[y/N]' '\r'); assert_eq 1 $? "Enter -> 1"; assert_eq 0 "$(writes)" "Enter sends nothing"
+  assert_contains "$OUT" "#500 Cart ]0;pwntotal is wrong" "the question shows the ticket"
+  reset_log; OUT=$(pty_run "$s" '[y/N]' 'y\r'); assert_eq 0 $? "y -> 0"; assert_contains "$(cat "$LOG/requests")" "POST https://mantis.example.com/api/rest/issues/500/notes" "y sends it"
 }
 
 test_note_editor() {
